@@ -88,11 +88,7 @@ function createRenderer(finalStyles: StylesType) {
   };
 
   renderer.listitem = ({ tokens, loose }) => {
-    const hasNestedList = tokens.some((token) => token.type === 'list');
-    const text =
-      loose || hasNestedList
-        ? renderer.parser.parse(tokens)
-        : renderer.parser.parseInline(tokens);
+    const text = renderer.parser.parse(tokens, !!loose);
 
     return `<li${styleAttribute(finalStyles.li)}>${text}</li>\n`;
   };

@@ -6,6 +6,9 @@ import { Markdown } from './markdown';
 const heading = (level: number, fontSize: string, text: string) =>
   `<h${level} style="font-weight:500;padding-top:20px;font-size:${fontSize}">${text}</h${level}>`;
 
+const codeBlockStyle =
+  'color:#212529;font-size:87.5%;display:block;background: #f8f8f8;font-family:SFMono-Regular,Menlo,Monaco,Consolas,monospace;padding-top:10px;padding-right:10px;padding-left:10px;padding-bottom:1px;margin-bottom:20px;word-wrap:break-word';
+
 describe('<Markdown> component', () => {
   it('renders the markdown in the correct format for browsers', async () => {
     const html = await renderMarkup(
@@ -181,15 +184,63 @@ console.log(\`Hello, \${name}!\`);
     );
 
     expect(html).toBe(`<div data-id="vuemail-markdown"><ul>
-<li><p>parent list item</p>
-<ul>
+<li>parent list item<ul>
 <li>nested list item 1</li>
 </ul>
 </li>
-<li><p>another parent item</p>
-<ol>
+<li>another parent item<ol>
 <li>nested ordered item 1</li>
 </ol>
+</li>
+</ul>
+</div>`);
+  });
+
+  it('renders a tight list followed by a heading and paragraph', async () => {
+    const html = await renderMarkup(
+      h(Markdown, { source: '- Hello\n ## Heading\n body\n' }),
+    );
+
+    expect(html).toBe(`<div data-id="vuemail-markdown"><ul>
+<li>Hello</li>
+</ul>
+${heading(2, '2rem', 'Heading')}<p> body</p>
+</div>`);
+  });
+
+  it('renders a heading that starts a tight list item', async () => {
+    const html = await renderMarkup(
+      h(Markdown, { source: '- ## Heading\n body\n' }),
+    );
+
+    expect(html).toBe(`<div data-id="vuemail-markdown"><ul>
+<li>${heading(2, '2rem', 'Heading')}</li>
+</ul>
+<p> body</p>
+</div>`);
+  });
+
+  it('renders a tight list followed by a code block', async () => {
+    const html = await renderMarkup(
+      h(Markdown, { source: '- item\n ```\n code\n ```\n' }),
+    );
+
+    expect(html).toBe(`<div data-id="vuemail-markdown"><ul>
+<li>item</li>
+</ul>
+<pre style="${codeBlockStyle}"><code>code
+</code></pre>
+</div>`);
+  });
+
+  it('renders a code block nested inside a tight list item', async () => {
+    const html = await renderMarkup(
+      h(Markdown, { source: '- item\n  ```\n  code\n  ```\n' }),
+    );
+
+    expect(html).toBe(`<div data-id="vuemail-markdown"><ul>
+<li>item<pre style="${codeBlockStyle}"><code>code
+</code></pre>
 </li>
 </ul>
 </div>`);
