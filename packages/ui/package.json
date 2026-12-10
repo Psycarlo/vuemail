@@ -42,7 +42,7 @@
   },
   "peerDependencies": {
     "vue": "^3.4.0",
-    "@vuemaildev/vuemail": "workspace:^"
+    "@vuemaildev/vuemail": "workspace:>=0.1.0 <1.0.0"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "catalog:",

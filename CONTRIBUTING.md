@@ -34,6 +34,8 @@ Releases are driven by [Changesets](https://github.com/changesets/changesets) an
 
 If a job of the release fails for a passing reason, like an npm or GitHub outage, use "Re-run failed jobs" on the workflow run. Publishing skips versions that are already on npm and GitHub Releases that already exist. The publish results the GitHub Release job reads are kept for 7 days.
 
+`@vuemaildev/ui` and `@vuemaildev/nuxt` accept any 0.x `@vuemaildev/vuemail` as a peer dependency, so a minor release of it doesn't bump them to 1.0.0. Update those ranges before releasing 1.0.0, as `pnpm install` fails until then.
+
 `pnpm release:dry-run` prints what would be published, and `pnpm test:scripts` runs the specs of the release scripts in `scripts/`.
 
 ### One-time setup for maintainers
