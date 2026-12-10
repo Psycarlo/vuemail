@@ -3,6 +3,13 @@
   "version": "0.1.0",
   "description": "The easiest way to get started with Vuemail",
   "main": "src/index.js",
+  "files": [
+    "src/**/*.js",
+    "template/emails",
+    "template/package.json",
+    "template/readme.md",
+    "template/tsconfig.json"
+  ],
   "type": "module",
   "license": "MIT",
   "scripts": {
