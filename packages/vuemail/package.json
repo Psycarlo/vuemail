@@ -1,6 +1,6 @@
 {
   "name": "@vuemaildev/vuemail",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Build and send emails using Vue. Components, rendering and a live preview of your emails right in your browser.",
   "bin": {
     "email": "./bin/email.mjs",
