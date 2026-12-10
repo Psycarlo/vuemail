@@ -220,8 +220,19 @@ describe('renderEmailByPath()', () => {
         `<script setup lang="ts">\nimport { Html, Text } from '@vuemaildev/vuemail';\n</script>\n\n<template>\n  <Html><Text>${text}</Text></Html>\n</template>\n`,
       );
 
+    // An edit made before the watcher has seen the file would be reported
+    // as part of its creation, which leaves the module Vite cached in place
+    const seen = new Promise<void>((resolve) => {
+      const onAdd = (filePath: string) => {
+        if (path.resolve(filePath) !== emailPath) return;
+        loader.watcher.off('add', onAdd);
+        resolve();
+      };
+      loader.watcher.on('add', onAdd);
+    });
     writeEmail('First version');
     const first = await renderEmailByPath(loader, emailPath);
+    await seen;
 
     writeEmail('Second version');
     // Vite learns about the change from its watcher
