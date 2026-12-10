@@ -355,6 +355,57 @@ describe('<Tailwind> component', () => {
     expect(transformed).toContain('translate:0.5rem 0');
   });
 
+  it('uses values that another class on the element defines', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h('p', { class: 'text-shadow-lg text-shadow-red-500' }, 'colored'),
+        h('p', { class: 'text-shadow-lg' }, 'default'),
+        h('p', { class: 'leading-[24px] text-sm' }, 'leading'),
+        h(
+          'div',
+          { class: 'bg-radial-[at_25%_25%] from-red-500 to-blue-500' },
+          'gradient',
+        ),
+      ]),
+    );
+    const [colored, defaultShadow, leading, gradient] = [
+      ...html.matchAll(/<(?:p|div)[^>]* style="([^"]*)"/g),
+    ].map((match) => match[1]);
+
+    expect(html).not.toContain('var(');
+    expect(colored).toContain('rgb(251,44,54');
+    expect(defaultShadow).toContain('rgb(0,0,0,0.1)');
+    expect(defaultShadow).not.toContain('rgb(251,44,54');
+    expect(leading).toContain('line-height:24px');
+    expect(gradient).toContain(
+      'radial-gradient(at 25% 25%,rgb(251,44,54) 0%,rgb(43,127,255) 100%)',
+    );
+  });
+
+  it('does not depend on classes added by earlier renders', async () => {
+    const config: TailwindConfig = { theme: { extend: {} } };
+    const defaults = () =>
+      tailwind(
+        () => [
+          h('p', { class: 'text-shadow-lg' }, 'text'),
+          h('p', { class: 'text-sm' }, 'leading'),
+        ],
+        { config },
+      );
+    const before = await renderMarkup(defaults());
+    await renderMarkup(
+      tailwind(
+        () => [
+          h('p', { class: 'text-shadow-lg text-shadow-red-500' }, 'text'),
+          h('p', { class: 'leading-[24px] text-sm' }, 'leading'),
+        ],
+        { config },
+      ),
+    );
+
+    expect(await renderMarkup(defaults())).toBe(before);
+  });
+
   it('does not use hover shadow colors for the inline default', async () => {
     const html = await renderMarkup(
       tailwind(() => [

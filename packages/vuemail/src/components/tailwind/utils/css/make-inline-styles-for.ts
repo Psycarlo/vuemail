@@ -13,6 +13,14 @@ import { sanitizeDeclarations } from './sanitize-declarations';
 import { stripEmptyTailwindVars } from './strip-empty-tailwind-vars';
 import { unwrapValue } from './unwrap-value';
 
+const CSS_WIDE_KEYWORDS = new Set([
+  'initial',
+  'inherit',
+  'unset',
+  'revert',
+  'revert-layer',
+]);
+
 function hasVarFunction(node: CssNode) {
   let found = false;
   walk(node, {
@@ -58,13 +66,20 @@ export function makeInlineStylesFor(
         const name = children[0] ? generate(children[0]).trim() : '';
         if (resolving.has(name)) return;
 
-        const definition = localVariableDeclarations.get(name);
         // For most variables tailwindcss defines, they also define a custom
         // property for them with an initial value that we can inline here
         const initialValue = customProperties.get(name)?.initialValue;
         const comma = children.findIndex(
           (child) => child.type === 'Operator' && child.value === ',',
         );
+        const declared = localVariableDeclarations.get(name);
+        // `--x: initial` makes the variable invalid, so the fallback applies
+        const definition =
+          declared &&
+          (comma !== -1 || initialValue) &&
+          CSS_WIDE_KEYWORDS.has(generate(declared.value).trim().toLowerCase())
+            ? undefined
+            : declared;
         const fallback =
           comma === -1
             ? undefined
