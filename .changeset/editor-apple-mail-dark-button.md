@@ -1,5 +1,5 @@
 ---
-'@vuemaildev/editor': minor
+'@vuemaildev/editor': patch
 ---
 
-Keep the default button readable in Apple Mail dark mode by serializing a pure black background as `#010101` and pinning a light label with `-webkit-text-fill-color`.
+Keep buttons with a light label on an opaque background readable in Apple Mail dark mode. The label color is pinned with `-webkit-text-fill-color`, and a pure black background is written as `#010101` so Apple Mail doesn't invert it.
