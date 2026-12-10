@@ -14,6 +14,13 @@ describe('<Hr> component', () => {
     expect(html).toContain('data-testid="hr-test"');
   });
 
+  it('lets a custom borderColor color the divider', async () => {
+    const html = await renderMarkup(h(Hr, { style: { borderColor: 'black' } }));
+    expect(html).toBe(
+      '<hr style="width:100%;border:none;border-top:1px solid #eaeaea;border-color:black">',
+    );
+  });
+
   it('renders correctly', async () => {
     expect(await renderMarkup(h(Hr))).toBe(
       '<hr style="width:100%;border:none;border-color:transparent;border-top:1px solid #eaeaea">',
