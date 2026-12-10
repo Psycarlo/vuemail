@@ -999,6 +999,32 @@ describe('<Tailwind> component', () => {
   });
 
   describe('with css configuration', () => {
+    it.each([
+      '--color-brand: blue;',
+      '--color-brand: blue !important; --color-brand: green;',
+    ])(
+      'uses a custom utility local theme override: %s',
+      async (declarations) => {
+        const html = await renderMarkup(
+          tailwind(
+            () => [
+              h('div', { id: 'theme-default', class: 'bg-brand' }, 'default'),
+              h('div', { id: 'local-override', class: 'card' }, 'overridden'),
+            ],
+            {
+              theme: '@theme { --color-brand: red; }',
+              utility: `.card { ${declarations} color: var(--color-brand); }`,
+            },
+          ),
+        );
+
+        expect(html).toContain(
+          '<div id="theme-default" style="background-color:red">',
+        );
+        expect(html).toContain('<div id="local-override" style="color:blue">');
+      },
+    );
+
     it('supports a custom theme', async () => {
       expect(
         await renderMarkup(
