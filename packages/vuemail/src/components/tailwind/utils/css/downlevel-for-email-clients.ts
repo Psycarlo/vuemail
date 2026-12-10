@@ -51,24 +51,6 @@ import { NON_INLINABLE_ATRULES } from './constants';
  *   https://github.com/csstree/csstree/blob/master/lib/syntax/node/FeatureRange.js
  *   https://github.com/csstree/csstree/blob/master/lib/syntax/node/Feature.js
  */
-declare module 'css-tree' {
-  interface FeatureRange extends CssNodeCommon {
-    type: 'FeatureRange';
-    kind: string;
-    left: CssNode;
-    leftComparison: string;
-    middle: CssNode;
-    rightComparison: string | null;
-    right: CssNode | null;
-  }
-
-  interface Feature extends CssNodeCommon {
-    type: 'Feature';
-    kind: string;
-    name: string;
-    value: CssNode | null;
-  }
-}
 
 /**
  * Unnest @media at-rules from inside regular rules, and downlevel

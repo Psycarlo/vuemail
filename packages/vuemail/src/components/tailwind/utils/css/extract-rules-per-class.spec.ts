@@ -316,10 +316,10 @@ describe('extractRulesPerClass()', async () => {
     expect(convertToComparable(nonInlinable)).toMatchInlineSnapshot(`
       {
         "group": [
-          ".group-hover\\:underline:is(:where(.group):hover *){@media (hover:hover){text-decoration-line:underline}}",
+          ":is(:where(.group):hover .group-hover\\:underline){@media (hover:hover){text-decoration-line:underline}}",
         ],
         "group-hover:underline": [
-          ".group-hover\\:underline:is(:where(.group):hover *){@media (hover:hover){text-decoration-line:underline}}",
+          ":is(:where(.group):hover .group-hover\\:underline){@media (hover:hover){text-decoration-line:underline}}",
         ],
       }
     `);

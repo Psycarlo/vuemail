@@ -60,11 +60,11 @@
     "commander": "catalog:",
     "conf": "^15.0.2",
     "css-tree": "3.2.1",
-    "entities": "^7.0.1",
+    "entities": "^9.0.0",
     "html5parser": "^3.0.0",
     "log-symbols": "^7.0.0",
     "marked": "^15.0.12",
-    "nypm": "^0.6.6",
+    "nypm": "^0.6.12",
     "prismjs": "^1.30.0",
     "prompts": "2.4.2",
     "tailwindcss": "catalog:"

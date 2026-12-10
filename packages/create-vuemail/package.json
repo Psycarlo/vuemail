@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",
-    "nypm": "^0.6.6",
+    "nypm": "^0.6.12",
     "tsconfig": "workspace:*",
     "typescript": "catalog:",
     "vitest": "catalog:",

@@ -356,7 +356,7 @@ describe('<Tailwind> component', () => {
     );
     // Once for each class the rule is keyed by, as in React Email
     const rule =
-      '@media (hover:hover){.group-hover_underline:is(:where(.group):hover *){text-decoration-line:underline!important}}';
+      '@media (hover:hover){:is(:where(.group):hover .group-hover_underline){text-decoration-line:underline!important}}';
     const style = html.match(/<style>(.*?)<\/style>/)?.[1];
     expect(style).toBe(`${rule}${rule}`);
   });
@@ -377,8 +377,12 @@ describe('<Tailwind> component', () => {
 
     expect(html).toContain('class="group_card"');
     expect(html).toContain('<div class="group_item">');
-    expect(html).toContain(':where(.group_card):hover *');
-    expect(html).toContain(':where(.group_item):focus *');
+    expect(html).toContain(
+      ':is(:where(.group_card):hover .group-hover_card_underline)',
+    );
+    expect(html).toContain(
+      ':is(:where(.group_item):focus .group-focus_item_text-red-500)',
+    );
     expect(html).not.toContain('group/');
   });
 
