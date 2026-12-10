@@ -79,6 +79,14 @@ describe('toPlainTextUnstable', () => {
     expect(result).toBe(toPlainText(html));
   });
 
+  it('drops a <title> left inside <body>', () => {
+    const html =
+      '<html><head></head><body><table><tbody><tr><td><title>Your login code is 482913</title><p>Hi Ana,</p></td></tr></tbody></table></body></html>';
+
+    expect(unstableToPlainText(html)).toBe('Hi Ana,');
+    expect(toPlainText(html)).toBe('Hi Ana,');
+  });
+
   it('preserves heading case and separates every block with one blank line', () => {
     // Intentional deviations from toPlainText: html-to-text uppercases
     // headings, which destroys casing ("iPhone" → "IPHONE") and trips

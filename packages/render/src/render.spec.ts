@@ -154,6 +154,23 @@ describe('render', () => {
     expect(output).toContain('Pay invoice https://example.com/Pay');
   });
 
+  it.each([false, true])(
+    'leaves a <title> written in the body out of plain text, unstableTextConversion %s',
+    async (unstableTextConversion) => {
+      const Email = defineComponent({
+        render: () =>
+          h('div', [
+            h('title', 'Your login code is 482913'),
+            h('p', 'Hi Ana,'),
+          ]),
+      });
+
+      expect(
+        await render(Email, {}, { plainText: true, unstableTextConversion }),
+      ).toBe('Hi Ana,');
+    },
+  );
+
   it('moves the titles components mark to be hoisted into the head', async () => {
     const Email = defineComponent({
       render: () =>
