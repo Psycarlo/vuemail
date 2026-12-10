@@ -43,7 +43,7 @@ If a job of the release fails for a passing reason, like an npm or GitHub outage
 Do this once per package (`@vuemaildev/vuemail`, `@vuemaildev/ui`, `@vuemaildev/render`, `@vuemaildev/editor`, `@vuemaildev/nuxt` and `create-vuemail`), and again for any new package:
 
 1. On npmjs.com, open the package, then Settings, then Trusted Publisher, and choose GitHub Actions.
-2. Enter the repository owner `psycarlo`, the repository `vuemail` and the workflow filename `release.yml`. Leave the environment empty.
+2. Enter the repository owner `Psycarlo` (with this exact casing), the repository `vuemail` and the workflow filename `release.yml`. Leave the environment empty.
 3. Optionally, on the same page, enable "Require two-factor authentication and disallow tokens".
 4. Delete the `NPM_TOKEN` secret from the repository settings on GitHub.
 5. In the repository settings under Actions, General, enable "Allow GitHub Actions to create and approve pull requests", so the workflow can open the version pull request.

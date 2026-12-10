@@ -33,11 +33,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/psycarlo/vuemail.git",
+    "url": "https://github.com/Psycarlo/vuemail.git",
     "directory": "packages/render"
   },
   "bugs": {
-    "url": "https://github.com/psycarlo/vuemail/issues"
+    "url": "https://github.com/Psycarlo/vuemail/issues"
   },
   "homepage": "https://vuemail.dev",
   "keywords": [
