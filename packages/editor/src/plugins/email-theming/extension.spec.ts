@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { effectScope, nextTick, shallowRef } from 'vue';
 import { composeVueEmail } from '../../core/serializer/compose-vue-email';
 import { StarterKit } from '../../extensions';
-import { EmailTheming, useEmailTheming } from './extension';
+import { EmailTheming, stylesToCss, useEmailTheming } from './extension';
+import { EDITOR_THEMES } from './themes';
 import type { ThemeConfig } from './types';
 
 const BUTTON_DOC = {
@@ -477,4 +478,30 @@ describe('EmailTheming BaseTemplate', () => {
     );
     editor.destroy();
   });
+});
+
+describe('list spacing', () => {
+  const em = (value: unknown) => Number.parseFloat(String(value ?? 0)) || 0;
+
+  it.each(['basic', 'minimal'] as const)(
+    'keeps the same gap around nested list items in the %s theme',
+    (theme) => {
+      const css = stylesToCss(EDITOR_THEMES[theme], theme);
+      const item = css.listItem;
+      const nested = css.nestedList;
+
+      const itemToItem = em(item.paddingBottom) + em(item.paddingTop);
+      // The nested list sits inside the parent item, after its paragraph.
+      const parentToNested = em(nested.paddingTop) + em(item.paddingTop);
+      const nestedToNext =
+        em(item.paddingBottom) +
+        em(nested.paddingBottom) +
+        em(item.paddingBottom) +
+        em(item.paddingTop);
+
+      expect(itemToItem).toBeGreaterThan(0);
+      expect(parentToNested).toBe(itemToItem);
+      expect(nestedToNext).toBe(itemToItem);
+    },
+  );
 });
