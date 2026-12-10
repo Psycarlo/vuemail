@@ -245,6 +245,53 @@ describe('<Tailwind> component', () => {
       },
     );
 
+    it.each([
+      [
+        '[&_p]:underline',
+        '__p_underline',
+        '.__p_underline p{text-decoration-line:underline!important}',
+      ],
+      [
+        '[&>p]:underline',
+        '_gtp_underline',
+        '._gtp_underline>p{text-decoration-line:underline!important}',
+      ],
+      [
+        'aria-hidden:hidden',
+        'aria-hidden_hidden',
+        '.aria-hidden_hidden[aria-hidden="true"]{display:none!important}',
+      ],
+      [
+        '[&.active]:underline',
+        '__active_underline',
+        '.__active_underline.active{text-decoration-line:underline!important}',
+      ],
+      [
+        '[&:hover,&:focus]:[&_p]:underline',
+        '__hover___focus___p_underline',
+        ':is(.__hover___focus___p_underline:hover,.__hover___focus___p_underline:focus) p{text-decoration-line:underline!important}',
+      ],
+    ])(
+      'keeps %s conditional instead of inlining it',
+      async (className, sanitizedClassName, expectedStyle) => {
+        const html = await renderMarkup(
+          tailwind(
+            () =>
+              h(Html, null, () => [
+                h(Head),
+                h(Body, null, () => h('div', { class: className }, 'content')),
+              ]),
+            { config: {} },
+          ),
+        );
+
+        expect(html).toContain(
+          `<div class="${sanitizedClassName}">content</div>`,
+        );
+        expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(expectedStyle);
+      },
+    );
+
     it('inlines the declarations of a custom utility and flattens its nested rules', async () => {
       const html = await renderMarkup(
         tailwind(
@@ -264,6 +311,29 @@ describe('<Tailwind> component', () => {
       );
       expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(
         '.link-swap:hover{color:rgb(0,0,255)!important}',
+      );
+    });
+
+    it('keeps the nested rules of a custom utility out of its inline styles', async () => {
+      const html = await renderMarkup(
+        tailwind(
+          () =>
+            h(Html, null, () => [
+              h(Head),
+              h(Body, null, () => h('div', { class: 'link-swap' }, 'content')),
+            ]),
+          {
+            utility:
+              '.link-swap { color: #f00; &.active { color: #00f; } & p { color: #0f0; } }',
+          },
+        ),
+      );
+
+      expect(html).toContain(
+        '<div class="link-swap" style="color:rgb(255,0,0)">',
+      );
+      expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(
+        '.link-swap.active{color:rgb(0,0,255)!important}.link-swap p{color:rgb(0,255,0)!important}',
       );
     });
   });

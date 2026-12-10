@@ -1,5 +1,6 @@
 import { type CssNode, clone, find, List, type Rule } from 'css-tree';
 import { isPartInlinable } from './is-part-inlinable';
+import { isSingleClassSelector } from './is-rule-inlinable';
 
 /**
  * Split a rule into inlinable and non-inlinable parts. Caller must only pass rules
@@ -12,11 +13,12 @@ export function splitMixedRule(rule: Rule): {
   inlinablePart: Rule | null;
   nonInlinablePart: Rule | null;
 } {
-  // If the selector itself contains pseudo-selectors, every declaration in the
-  // block only applies in that pseudo context — splitting would incorrectly
-  // inline them as base styles. Return the whole rule as non-inlinable.
-  const selectorHasPseudo =
-    rule.prelude !== null &&
+  // If the selector itself contains pseudo-selectors, or is anything but a
+  // lone class (e.g. `.x p`), every declaration in the block only applies in
+  // that context — splitting would incorrectly inline them as base styles.
+  // Return the whole rule as non-inlinable.
+  const selectorIsConditional =
+    !isSingleClassSelector(rule) ||
     find(
       rule.prelude,
       (node) =>
@@ -24,7 +26,7 @@ export function splitMixedRule(rule: Rule): {
         node.type === 'PseudoElementSelector',
     ) !== null;
 
-  if (selectorHasPseudo) {
+  if (selectorIsConditional) {
     return { inlinablePart: null, nonInlinablePart: clone(rule) as Rule };
   }
 

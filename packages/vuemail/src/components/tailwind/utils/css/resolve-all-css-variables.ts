@@ -76,13 +76,7 @@ function doSelectorsIntersect(
 function isInClassRule(path: CssNode[]) {
   const [block, rule] = path;
   if (block?.type !== 'Block' || rule?.type !== 'Rule') return false;
-  const [selector, ...others] =
-    rule.prelude.type === 'SelectorList' ? rule.prelude.children.toArray() : [];
   return (
-    others.length === 0 &&
-    selector?.type === 'Selector' &&
-    selector.children.size === 1 &&
-    selector.children.first?.type === 'ClassSelector' &&
     isRuleInlinable(rule) &&
     !path.some(
       (ancestor) =>
