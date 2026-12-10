@@ -5,6 +5,7 @@ import { h } from '../utils/h';
 import { getSlotText } from '../utils/slot-text';
 import { styleToString } from '../utils/style';
 import { type StylesType, styles } from './styles';
+import { escapeHtml } from './utils/escape-html';
 import { parseCssInJsToInlineCss } from './utils/parse-css-in-js-to-inline-css';
 
 export type MarkdownProps = HTMLAttributes & {
@@ -38,14 +39,14 @@ function createRenderer(finalStyles: StylesType) {
   };
 
   // TODO: Support all options
-  renderer.code = ({ text }) => {
+  renderer.code = ({ text, escaped }) => {
     text = `${text.replace(/\n$/, '')}\n`;
 
-    return `<pre${styleAttribute(finalStyles.codeBlock)}><code>${text}</code></pre>\n`;
+    return `<pre${styleAttribute(finalStyles.codeBlock)}><code>${escaped ? text : escapeHtml(text)}</code></pre>\n`;
   };
 
   renderer.codespan = ({ text }) => {
-    return `<code${styleAttribute(finalStyles.codeInline)}>${text}</code>`;
+    return `<code${styleAttribute(finalStyles.codeInline)}>${escapeHtml(text)}</code>`;
   };
 
   renderer.del = ({ tokens }) => {

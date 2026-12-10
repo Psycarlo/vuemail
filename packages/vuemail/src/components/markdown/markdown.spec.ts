@@ -152,6 +152,22 @@ console.log(\`Hello, \${name}!\`);
 </div>`);
   });
 
+  it('escapes HTML inside code blocks and inline code', async () => {
+    const html = await renderMarkup(
+      h(Markdown, {
+        source: '```html\n<b>bold</b> & <i>"x"</i>\n```\n\nInline: `<br>`',
+      }),
+    );
+
+    expect(html).toContain(
+      '&lt;b&gt;bold&lt;/b&gt; &amp; &lt;i&gt;&quot;x&quot;&lt;/i&gt;\n</code></pre>',
+    );
+    expect(html).toContain('&lt;br&gt;</code>');
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('<i>');
+    expect(html).not.toContain('<br>');
+  });
+
   it('renders nested lists', async () => {
     const html = await renderMarkup(
       h(Markdown, {
