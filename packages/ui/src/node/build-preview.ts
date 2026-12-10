@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import logSymbols from 'log-symbols';
 import type { PluginOption } from 'vite';
@@ -32,6 +33,7 @@ import {
 import { registerSpinnerAutostopping } from './register-spinner-autostopping';
 import { ReportedError } from './reported-error';
 import { createSpinner, stopSpinnerAndPersist } from './spinner';
+import { getUnsafeOutDirMessage } from './unsafe-out-dir';
 
 export interface BuildPreviewOptions {
   /** The directory with the emails, relative to the current directory. */
@@ -144,6 +146,20 @@ export async function buildPreview(options: BuildPreviewOptions) {
     throw new ReportedError(
       `Could not find the directory at ${options.emailsDir}`,
     );
+  }
+
+  const unsafeOutDirMessage = getUnsafeOutDirMessage(
+    outputDirectory,
+    emailsDirectory,
+    { cwd, homeDirectory: os.homedir() },
+  );
+  if (unsafeOutDirMessage) {
+    const message = `${unsafeOutDirMessage} Choose a different --outDir, such as ".vuemail".`;
+    stopSpinnerAndPersist(spinner, {
+      symbol: logSymbols.error,
+      text: message,
+    });
+    throw new ReportedError(message);
   }
 
   spinner.setText('Copying the preview app into `.vuemail`');

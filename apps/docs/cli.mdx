@@ -190,7 +190,8 @@ directory is copied along, so the output can be hosted on any static hosting. Se
   Change the directory of your email templates. Alias: `-d`.
 </ResponseField>
 <ResponseField name="--outDir" type="string" default=".vuemail">
-  Change the output directory. Alias: `-o`.
+  Change the output directory. It's emptied before every build, so it can't be the project
+  directory, one of its parents or the directory with your emails. Alias: `-o`.
 </ResponseField>
 <ResponseField name="--clients" type="string">
   Comma-separated list of email clients to check compatibility for, the same as for
@@ -240,7 +241,8 @@ Generates the plain HTML files of your emails into a `out` directory.
 **Options**
 
 <ResponseField name="--outDir" type="string" default="out">
-  Change the output directory.
+  Change the output directory. It's emptied before every export, so it can't be the project
+  directory, one of its parents or the directory with your emails.
 </ResponseField>
 <ResponseField name="--pretty" type="boolean" default="false">
   Minify or prettify the generated HTML file. Alias: `-p`.

@@ -2,8 +2,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { exportTemplates, getUnsafeOutDirMessage } from './export-templates';
+import { exportTemplates } from './export-templates';
 import { ReportedError } from './reported-error';
+import { getUnsafeOutDirMessage } from './unsafe-out-dir';
 
 const homeDirectory = path.resolve('/home/user');
 const cwd = path.join(homeDirectory, 'project');
