@@ -1,8 +1,31 @@
-import { type CssNode, type Declaration, generate, walk } from 'css-tree';
+import {
+  type CssNode,
+  type Declaration,
+  generate,
+  parse,
+  type Value,
+  walk,
+} from 'css-tree';
 import { getStyleProperty } from '../compatibility/get-style-property';
 import type { CustomProperties } from './get-custom-properties';
+import { resolveCalcExpressions } from './resolve-calc-expressions';
+import { sanitizeDeclarations } from './sanitize-declarations';
 import { stripEmptyTailwindVars } from './strip-empty-tailwind-vars';
 import { unwrapValue } from './unwrap-value';
+
+function hasVarFunction(node: CssNode) {
+  let found = false;
+  walk(node, {
+    visit: 'Function',
+    enter(func) {
+      if (func.name === 'var') {
+        found = true;
+        return this.break;
+      }
+    },
+  });
+  return found;
+}
 
 export function makeInlineStylesFor(
   inlinableRules: CssNode[],
@@ -22,49 +45,72 @@ export function makeInlineStylesFor(
     });
   }
 
-  for (const rule of inlinableRules) {
-    walk(rule, {
+  const resolveValue = (
+    value: CssNode,
+    resolving = new Set<string>(),
+  ): CssNode => {
+    const resolved = parse(generate(value), { context: 'value' }) as Value;
+    walk(resolved, {
       visit: 'Function',
-      enter(func, funcParentListItem) {
-        if (func.name === 'var') {
-          let variableName: string | undefined;
-          walk(func, {
-            visit: 'Identifier',
-            enter(identifier) {
-              variableName = identifier.name;
-              return this.break;
-            },
-          });
-          if (variableName) {
-            const definition = localVariableDeclarations.get(variableName);
-            if (definition) {
-              funcParentListItem.data = unwrapValue(definition.value);
-            } else {
-              // For most variables tailwindcss defines, they also define a custom
-              // property for them with an initial value that we can inline here
-              const customProperty = customProperties.get(variableName);
-              if (customProperty?.initialValue) {
-                funcParentListItem.data = unwrapValue(
-                  customProperty.initialValue.value,
-                );
-              }
-            }
-          }
+      leave(func, item) {
+        if (func.name !== 'var') return;
+        const children = func.children.toArray();
+        const name = children[0] ? generate(children[0]).trim() : '';
+        if (resolving.has(name)) return;
+
+        const definition = localVariableDeclarations.get(name);
+        // For most variables tailwindcss defines, they also define a custom
+        // property for them with an initial value that we can inline here
+        const initialValue = customProperties.get(name)?.initialValue;
+        const comma = children.findIndex(
+          (child) => child.type === 'Operator' && child.value === ',',
+        );
+        const fallback =
+          comma === -1
+            ? undefined
+            : children
+                .slice(comma + 1)
+                .map((child) => generate(child))
+                .join('');
+        const replacement = definition?.value ?? initialValue?.value;
+        if (replacement) {
+          item.data = unwrapValue(
+            resolveValue(replacement, new Set([...resolving, name])) as Value,
+          );
+        } else if (fallback) {
+          const declaration: Declaration = {
+            type: 'Declaration',
+            property: 'value',
+            important: false,
+            value: resolveValue(
+              parse(fallback, { context: 'value' }),
+              resolving,
+            ) as Value,
+          };
+          sanitizeDeclarations(declaration);
+          item.data = unwrapValue(declaration.value);
         }
       },
     });
+    return resolved;
+  };
 
+  for (const rule of inlinableRules) {
     walk(rule, {
       visit: 'Declaration',
       enter(declaration) {
         if (declaration.property.startsWith('--')) {
           return;
         }
-        stripEmptyTailwindVars(declaration.value);
+        let value: CssNode = declaration.value;
+        if (hasVarFunction(value)) {
+          value = resolveValue(value);
+          resolveCalcExpressions(value);
+          stripEmptyTailwindVars(value);
+        }
 
         styles[getStyleProperty(declaration.property)] =
-          generate(declaration.value).trim() +
-          (declaration.important ? '!important' : '');
+          generate(value).trim() + (declaration.important ? '!important' : '');
       },
     });
   }

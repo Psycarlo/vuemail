@@ -68,6 +68,68 @@ describe('<Tailwind> component', () => {
     ).toBe('container bg-red-500 bg-blue-300');
   });
 
+  it('resolves variables nested inside the definitions of other variables', async () => {
+    const html = await renderMarkup(
+      tailwind(() =>
+        h('div', { class: 'shadow-md ring-2' }, 'default shadow color'),
+      ),
+    );
+
+    expect(html).not.toContain('var(');
+    expect(html).toContain('0 4px 6px -1px rgb(0,0,0,0.1)');
+    expect(html).toContain('currentcolor');
+  });
+
+  it("uses each element's default shadow and ring colors independently", async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h('div', { class: 'shadow-md ring-2' }, 'card'),
+        h('div', { class: 'shadow-red-500 ring-blue-500' }, 'button'),
+      ]),
+    );
+
+    expect(html).not.toContain('var(');
+    expect(html).toContain('0 4px 6px -1px rgb(0,0,0,0.1)');
+    expect(html).toContain('currentcolor');
+  });
+
+  it('preserves local colors without changing a sibling with the same utilities', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h(
+          'div',
+          { class: 'shadow-md ring-2 shadow-[#ff0000] ring-[#0000ff]' },
+          'colored',
+        ),
+        h('div', { class: 'shadow-md ring-2' }, 'default'),
+      ]),
+    );
+    const [colored, defaultElement] = Array.from(
+      html.matchAll(/<div style="([^"]*)">/g),
+      (match) => match[1] ?? '',
+    );
+
+    expect(html).not.toContain('var(');
+    expect(colored).toContain('rgb(255,0,0');
+    expect(colored).toContain('rgb(0,0,255');
+    expect(defaultElement).toContain('rgb(0,0,0,0.1)');
+    expect(defaultElement).toContain('currentcolor');
+    expect(defaultElement).not.toContain('rgb(255,0,0');
+  });
+
+  it('does not use hover shadow colors for the inline default', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h(Head),
+        h('div', { class: 'shadow-md hover:shadow-red-500' }, 'card'),
+      ]),
+    );
+
+    expect(html).not.toContain('var(');
+    expect(html).toContain('0 4px 6px -1px rgb(0,0,0,0.1)');
+    expect(html).toContain('hover_shadow-red-500');
+  });
+
   it('computes the Outlook fallbacks of <Button> from its Tailwind classes', async () => {
     expect(
       await renderMarkup(
