@@ -138,7 +138,7 @@ function createRenderer(finalStyles: StylesType) {
     const type = header ? 'th' : 'td';
     const alignment = align ? ` align="${align}"` : '';
 
-    return `<${type}${alignment}${styleAttribute(finalStyles.td)}>${text}</${type}>\n`;
+    return `<${type}${alignment}${styleAttribute(finalStyles[type])}>${text}</${type}>\n`;
   };
 
   renderer.tablerow = ({ text }) => {

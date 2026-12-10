@@ -246,6 +246,34 @@ ${heading(2, '2rem', 'Heading')}<p> body</p>
 </div>`);
   });
 
+  it('applies th styles to table header cells and td styles to body cells', async () => {
+    const html = await renderMarkup(
+      h(Markdown, {
+        source: '| Name | Qty |\n| ---- | --: |\n| Apples | 3 |',
+        markdownCustomStyles: {
+          th: { fontWeight: 'bold' },
+          td: { color: 'gray' },
+        },
+      }),
+    );
+
+    expect(
+      html,
+    ).toBe(`<div data-id="vuemail-markdown"><table role="presentation">
+<thead>
+<tr>
+<th style="font-weight:bold">Name</th>
+<th align="right" style="font-weight:bold">Qty</th>
+</tr>
+</thead>
+<tbody><tr>
+<td style="color:gray">Apples</td>
+<td align="right" style="color:gray">3</td>
+</tr>
+</tbody></table>
+</div>`);
+  });
+
   it('renders tables with presentation role', async () => {
     const html = await renderMarkup(
       h(Markdown, {
