@@ -3,13 +3,8 @@ import type { CodeBlockOptions } from '@tiptap/extension-code-block';
 import CodeBlock from '@tiptap/extension-code-block';
 import { Fragment, type Schema } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
-import * as VuemailComponents from '@vuemaildev/vuemail';
-import {
-  type PrismLanguage,
-  type Theme,
-  CodeBlock as VuemailCodeBlock,
-} from '@vuemaildev/vuemail';
-import { h } from 'vue';
+import type { PrismLanguage } from '@vuemaildev/vuemail';
+import { defineAsyncComponent, h } from 'vue';
 import { EmailNode } from '../core/serializer/email-node';
 import { inlineCssToJs } from '../utils/styles';
 import { PrismPlugin } from './prism-plugin';
@@ -23,6 +18,13 @@ export interface CodeBlockPrismOptions extends CodeBlockOptions {
 // space so Spark Mail keeps the indentation.
 const ENCODED_SPACE_REGEX = /\u00A0\u200D\u200B/g;
 
+// vuemail's CodeBlock carries every Prism grammar and theme, so it is only
+// loaded once an email with a code block is rendered, not wherever the editor
+// is mounted. `render()` waits for it while rendering to a string.
+const CodeBlockEmail = defineAsyncComponent(() =>
+  import('./code-block-email.js').then((module) => module.CodeBlockEmail),
+);
+
 export const CodeBlockPrism = EmailNode.from(
   CodeBlock.extend<CodeBlockPrismOptions>({
     addOptions(): CodeBlockPrismOptions {
@@ -30,8 +32,6 @@ export const CodeBlockPrism = EmailNode.from(
         languageClassPrefix: 'language-',
         exitOnTripleEnter: false,
         exitOnArrowDown: false,
-        // Not an option yet in the TipTap version React Email targets, where
-        // leaving a code block with the arrow up key doesn't exist.
         exitOnArrowUp: false,
         enableTabIndentation: true,
         tabSize: 2,
@@ -194,40 +194,14 @@ export const CodeBlockPrism = EmailNode.from(
       ? `${node.attrs.language}`
       : 'javascript';
 
-    const userTheme = (VuemailComponents as unknown as Record<string, unknown>)[
-      node.attrs?.theme
-    ] as Theme | undefined;
-
-    // Without theme, render a gray code block
-    const theme: Theme = userTheme
-      ? {
-          ...userTheme,
-          base: {
-            ...userTheme.base,
-            borderRadius: '0.125rem',
-            padding: '0.75rem 1rem',
-          },
-        }
-      : {
-          base: {
-            color: '#1e293b',
-            background: '#f1f5f9',
-            lineHeight: '1.5',
-            fontFamily:
-              '"Fira Code", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace',
-            padding: '0.75rem 1rem',
-            borderRadius: '0.125rem',
-          },
-        };
-
-    return h(VuemailCodeBlock, {
+    return h(CodeBlockEmail, {
       code: node.content?.[0]?.text ?? '',
       // Neither the language nor the theme is recoverable from the rendered
       // markup, so mark them for whoever imports this email back.
       'data-language': language,
       'data-theme': node.attrs?.theme,
       language: language as PrismLanguage,
-      theme,
+      themeName: node.attrs?.theme,
       style: {
         width: 'auto',
         ...style,
