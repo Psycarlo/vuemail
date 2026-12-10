@@ -18,7 +18,7 @@ import Brand from './fixtures/brand.vue';
 import CallToAction from './fixtures/call-to-action.vue';
 import Card from './fixtures/card.vue';
 import WelcomeEmail from './fixtures/welcome-email.vue';
-import { Tailwind, type TailwindConfig } from './tailwind';
+import { pixelBasedPreset, Tailwind, type TailwindConfig } from './tailwind';
 
 const headMissingError =
   'Tailwind: <head> not found inside <Tailwind>.\nMove <Head /> inside <Tailwind>, or remove these classes that require a <head>:';
@@ -929,6 +929,55 @@ describe('<Tailwind> component', () => {
       ).toBe(
         '<div style="box-shadow:0 4px 6px rgb(0,0,0,0.1);border-radius:8px"></div>',
       );
+    });
+  });
+
+  describe('with pixelBasedPreset', () => {
+    const styleFor = async (className: string) => {
+      const html = await renderMarkup(
+        tailwind(() => h('div', { class: className }), {
+          config: { presets: [pixelBasedPreset] },
+        }),
+      );
+      return html.match(/style="([^"]*)"/)?.[1];
+    };
+
+    it.each([
+      ['rounded', 'border-radius:4px'],
+      ['rounded-sm', 'border-radius:4px'],
+      ['rounded-md', 'border-radius:6px'],
+      ['rounded-lg', 'border-radius:8px'],
+      ['rounded-4xl', 'border-radius:32px'],
+      ['max-w-md', 'max-width:448px'],
+      ['max-w-7xl', 'max-width:1280px'],
+    ])('converts %s to pixels', async (className, expected) => {
+      expect(await styleFor(className)).toBe(expected);
+    });
+
+    it('does not leave rem in the radius or max-width scales', async () => {
+      const classes = [
+        ...['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'].map(
+          (size) => `rounded-${size}`,
+        ),
+        ...[
+          '3xs',
+          '2xs',
+          'xs',
+          'sm',
+          'md',
+          'lg',
+          'xl',
+          '2xl',
+          '3xl',
+          '4xl',
+          '5xl',
+          '6xl',
+          '7xl',
+        ].map((size) => `max-w-${size}`),
+      ];
+      for (const className of classes) {
+        expect(await styleFor(className), className).not.toContain('rem');
+      }
     });
   });
 });
