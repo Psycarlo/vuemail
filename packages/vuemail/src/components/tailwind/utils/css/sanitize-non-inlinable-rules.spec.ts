@@ -75,6 +75,22 @@ describe('sanitizeNonInlinableRules()', () => {
     );
   });
 
+  it('replaces Tailwind var() refs with their fallbacks inside md: media queries', async () => {
+    const stylesheet = await nonInlinableStyleSheetFor([
+      'md:shadow-md',
+      'md:ring-2',
+      'md:mask-linear-45',
+    ]);
+
+    sanitizeNonInlinableRules(stylesheet);
+    const result = generate(stylesheet);
+
+    expect(result).not.toMatch(/var\(--tw-[^,()]+,/);
+    expect(result).toContain(
+      'calc(2px + var(--tw-ring-offset-width)) currentcolor',
+    );
+  });
+
   it('supports basic media query rules', async () => {
     const stylesheet = await nonInlinableStyleSheetFor([
       'sm:mx-auto',
