@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import logSymbols from 'log-symbols';
 import type { PluginOption } from 'vite';
@@ -27,6 +28,60 @@ export interface ExportTemplatesOptions {
   /** A module with more Vite plugins to compile emails with. */
   vitePlugins?: string;
 }
+
+const isInside = (parent: string, child: string) =>
+  child.startsWith(`${parent}${path.sep}`);
+
+/**
+ * Explains why the output directory can't be wiped before exporting, if so.
+ * Exporting removes the output directory, so it must never be the project,
+ * one of its parents, or somewhere the emails live.
+ */
+export const getUnsafeOutDirMessage = (
+  outDir: string,
+  emailsDir: string,
+  { cwd, homeDirectory }: { cwd: string; homeDirectory: string },
+): string | undefined => {
+  const resolvedOutDir = path.resolve(cwd, outDir);
+  const resolvedEmailsDirectory = path.resolve(cwd, emailsDir);
+  const staticDirectory = path.join(resolvedEmailsDirectory, 'static');
+
+  if (resolvedOutDir === path.parse(resolvedOutDir).root) {
+    return "--outDir can't be the filesystem root.";
+  }
+
+  if (resolvedOutDir === homeDirectory) {
+    return "--outDir can't be your home directory.";
+  }
+
+  if (isInside(resolvedOutDir, homeDirectory)) {
+    return "--outDir can't contain your home directory.";
+  }
+
+  if (resolvedOutDir === cwd) {
+    return "--outDir can't be the project directory.";
+  }
+
+  if (isInside(resolvedOutDir, cwd)) {
+    return "--outDir can't contain the project directory.";
+  }
+
+  if (
+    resolvedOutDir === resolvedEmailsDirectory ||
+    isInside(resolvedOutDir, resolvedEmailsDirectory)
+  ) {
+    return "--outDir can't contain your email templates.";
+  }
+
+  if (
+    resolvedOutDir === staticDirectory ||
+    isInside(staticDirectory, resolvedOutDir)
+  ) {
+    return "--outDir can't be your static assets directory.";
+  }
+
+  return undefined;
+};
 
 const getEmailTemplatesFromDirectory = (
   directory: EmailsDirectory,
@@ -107,6 +162,24 @@ export async function exportTemplates(options: ExportTemplatesOptions) {
   const metadata = await getEmailsDirectoryMetadata(emailsDirectory, true);
   if (!metadata) {
     const message = `Could not find the directory at ${options.emailsDir}`;
+    if (spinner) {
+      stopSpinnerAndPersist(spinner, {
+        symbol: logSymbols.error,
+        text: message,
+      });
+    } else {
+      console.error(message);
+    }
+    throw new ReportedError(message);
+  }
+
+  const unsafeOutDirMessage = getUnsafeOutDirMessage(
+    outputDirectory,
+    emailsDirectory,
+    { cwd, homeDirectory: os.homedir() },
+  );
+  if (unsafeOutDirMessage) {
+    const message = `${unsafeOutDirMessage} Choose a different --outDir, such as "out".`;
     if (spinner) {
       stopSpinnerAndPersist(spinner, {
         symbol: logSymbols.error,
