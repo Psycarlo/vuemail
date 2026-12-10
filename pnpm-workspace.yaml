@@ -12,6 +12,13 @@ onlyBuiltDependencies:
 
 autoInstallPeers: true
 
+minimumReleaseAge: 1440
+
+trustPolicy: no-downgrade
+
+trustPolicyExclude:
+  - undici-types@6.21.0
+
 catalog:
   '@tailwindcss/vite': ^4.3.5
   '@tiptap/core': ^3.35.2
