@@ -92,13 +92,16 @@ export function extractRulesPerClass(root: CssNode, classes: string[]) {
     // Email: utilities like `divide-y`, `space-x-4` or `*:p-2` only appear
     // there (`:where(.divide-y>:not(:last-child))`), and marker classes like
     // `group/item` have to be sanitized like the selectors that refer to them.
-    const selectorClasses: string[] = [];
+    // A class a selector names more than once, like `.x:hover,.x:focus` of
+    // `[&:hover,&:focus]:underline`, still owns the rule only once.
+    const selectorClassSet = new Set<string>();
     walk(rule.prelude, {
       visit: 'ClassSelector',
       enter(classSelector) {
-        selectorClasses.push(string.decode(classSelector.name));
+        selectorClassSet.add(string.decode(classSelector.name));
       },
     });
+    const selectorClasses = Array.from(selectorClassSet);
 
     if (enclosingAtRules.length > 0) {
       const nonInlinablePart = nestAtRulesInsideRule(rule, enclosingAtRules);

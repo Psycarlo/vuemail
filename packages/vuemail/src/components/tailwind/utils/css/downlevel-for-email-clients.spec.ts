@@ -112,6 +112,32 @@ describe('downlevelForEmailClients', () => {
       );
     });
 
+    it('flattens nested rules and keeps the order of declarations', () => {
+      expect(
+        transform('.a{color:red;&:hover{color:blue}margin:0}.b{padding:0}'),
+      ).toBe('.a{color:red}.a:hover{color:blue}.a{margin:0}.b{padding:0}');
+    });
+
+    it('resolves & to :is() when the parent has several selectors', () => {
+      expect(transform('.a,.b{&:hover{color:blue}}')).toBe(
+        ':is(.a,.b):hover{color:blue}',
+      );
+    });
+
+    it('flattens at-rules nested at any depth', () => {
+      expect(
+        transform(
+          '@media (width>=40rem){.a{&:hover{@media (hover:hover){color:red}}}}',
+        ),
+      ).toBe('@media (min-width:40rem) and (hover:hover){.a:hover{color:red}}');
+    });
+
+    it('does not merge media queries that "and" would change', () => {
+      expect(
+        transform('.a{@media not print{@media (min-width:40rem){color:red}}}'),
+      ).toBe('@media not print{@media (min-width:40rem){.a{color:red}}}');
+    });
+
     it('handles empty stylesheet', () => {
       expect(transform('')).toBe('');
     });
