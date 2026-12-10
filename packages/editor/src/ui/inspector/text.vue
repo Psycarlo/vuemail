@@ -49,7 +49,14 @@ defineOptions({ name: 'InspectorText' });
 
 defineSlots<InspectorTextSlots>();
 
-const MARK_NAMES = ['bold', 'italic', 'underline', 'strike', 'code'] as const;
+const MARK_NAMES = [
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'code',
+  'uppercase',
+] as const;
 
 const { editor } = useCurrentEditor();
 const theming = useEmailTheming(editor);
