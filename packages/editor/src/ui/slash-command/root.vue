@@ -56,7 +56,7 @@ import Suggestion from '@tiptap/suggestion';
 import { computed, shallowRef, useTemplateRef, watch } from 'vue';
 import { useCurrentEditor } from '../../email-editor/use-current-editor';
 import { EditorFocusScope } from '../editor-focus-scope';
-import CommandList from './command-list.vue';
+import CommandList, { orderItemsByCategory } from './command-list.vue';
 import { defaultSlashCommands } from './commands';
 
 defineOptions({ name: 'SlashCommandRoot' });
@@ -106,8 +106,16 @@ watch(
   },
 );
 
+// The grouped list draws the items by category, so the indexes, the arrow keys
+// and Enter all have to follow that order and not the array's.
+const items = computed(() =>
+  !slots.default && !state.value.query.trim()
+    ? orderItemsByCategory(state.value.items)
+    : state.value.items,
+);
+
 const onSelect = (index: number) => {
-  const item = state.value.items[index];
+  const item = items.value[index];
   if (item && command) {
     command(item);
   }
@@ -157,20 +165,22 @@ watch(
             return true;
           }
 
-          const items = state.value.items;
-          if (items.length === 0) return false;
+          const currentItems = items.value;
+          if (currentItems.length === 0) return false;
 
           if (event.key === 'ArrowUp') {
             selectedIndex.value =
-              (selectedIndex.value + items.length - 1) % items.length;
+              (selectedIndex.value + currentItems.length - 1) %
+              currentItems.length;
             return true;
           }
           if (event.key === 'ArrowDown') {
-            selectedIndex.value = (selectedIndex.value + 1) % items.length;
+            selectedIndex.value =
+              (selectedIndex.value + 1) % currentItems.length;
             return true;
           }
           if (event.key === 'Enter') {
-            const item = items[selectedIndex.value];
+            const item = currentItems[selectedIndex.value];
             if (item && command) {
               command(item);
             }
@@ -199,7 +209,7 @@ watch(
 );
 
 const renderProps = computed(() => ({
-  items: state.value.items,
+  items: items.value,
   query: state.value.query,
   selectedIndex: selectedIndex.value,
   onSelect,

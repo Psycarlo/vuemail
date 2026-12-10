@@ -36,16 +36,16 @@
   ],
   "peerDependencies": {
     "nuxt": "^3.13.0 || ^4.0.0",
-    "@vuemaildev/vuemail": "workspace:^"
+    "@vuemaildev/vuemail": "workspace:>=0.1.0 <1.0.0"
   },
   "dependencies": {
-    "@nuxt/kit": "^4.5.2",
-    "unplugin-vue": "^8.0.0"
+    "@nuxt/kit": "^4.7.1",
+    "unplugin-vue": "^8.0.1"
   },
   "devDependencies": {
-    "@nuxt/nitro-server": "^4.5.2",
-    "@nuxt/schema": "^4.5.2",
-    "@nuxt/test-utils": "^4.3.2",
+    "@nuxt/nitro-server": "^4.7.1",
+    "@nuxt/schema": "^4.7.1",
+    "@nuxt/test-utils": "^4.5.0",
     "@tailwindcss/vite": "catalog:",
     "nuxt": "catalog:",
     "tailwindcss": "catalog:",

@@ -42,34 +42,34 @@
   },
   "peerDependencies": {
     "vue": "^3.4.0",
-    "@vuemaildev/vuemail": "workspace:^"
+    "@vuemaildev/vuemail": "workspace:>=0.1.0 <1.0.0"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "catalog:",
     "css-tree": "3.2.1",
-    "entities": "^7.0.1",
+    "entities": "^9.0.0",
     "html5parser": "^3.0.0",
     "log-symbols": "^7.0.0",
     "picospinner": "^3.0.0",
     "vite": "catalog:"
   },
   "devDependencies": {
-    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/inter": "^5.3.1",
     "@tailwindcss/vite": "catalog:",
     "@types/css-tree": "catalog:",
     "@types/node": "catalog:",
     "@types/prismjs": "1.26.6",
-    "@vueuse/core": "^15.0.0",
-    "colorjs.io": "0.6.1",
-    "motion-v": "^2.4.4",
+    "@vueuse/core": "^15.1.0",
+    "colorjs.io": "0.7.1",
+    "motion-v": "^2.14.0",
     "prismjs": "^1.30.0",
     "reka-ui": "catalog:",
-    "tailwind-merge": "^3.7.0",
+    "tailwind-merge": "^3.7.3",
     "tailwindcss": "catalog:",
     "tsconfig": "workspace:*",
     "typescript": "catalog:",
     "vue": "catalog:",
-    "vue-router": "^4.6.3",
+    "vue-router": "^5.7.0",
     "vue-sonner": "^2.0.9",
     "vue-tsc": "catalog:",
     "@vuemaildev/vuemail": "workspace:*"

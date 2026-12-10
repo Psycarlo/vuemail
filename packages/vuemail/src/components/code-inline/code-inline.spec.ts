@@ -3,28 +3,29 @@ import { renderMarkup } from '../utils/render-markup';
 import { CodeInline } from './code-inline';
 
 describe('<CodeInline> component', () => {
-  it('renders the code twice, one copy for Orange.fr and one for every other client', async () => {
-    const html = await renderMarkup(
-      h(CodeInline, { style: { color: 'red' } }, () => 'npm i vuemail'),
-    );
+  it('renders its children once in the HTML', async () => {
+    const html = await renderMarkup(h(CodeInline, null, () => '151052'));
 
-    expect(html).toContain(
-      '<code class="cino" style="color:red">npm i vuemail</code>',
-    );
-    expect(html).toContain(
-      '<span class="cio" style="display:none;color:red">npm i vuemail</span>',
-    );
-    expect(html).toMatch(/^<style>[\s\S]*meta ~ \.cino[\s\S]*<\/style>/);
+    expect(html.match(/151052/g)).toHaveLength(1);
   });
 
-  it('keeps the classes it is given', async () => {
+  it('passes props to the code element', async () => {
     const html = await renderMarkup(
-      h(CodeInline, { class: 'inline-code' }, () => 'code'),
+      h(
+        CodeInline,
+        { class: 'token', id: 'code', style: { color: 'red' } },
+        () => 'npm install',
+      ),
     );
 
-    expect(html).toContain('<code class="inline-code cino">code</code>');
-    expect(html).toContain(
-      '<span class="inline-code cio" style="display:none">code</span>',
+    expect(html).toBe(
+      '<code id="code" class="token" style="color:red">npm install</code>',
     );
+  });
+
+  it('renders a single code element', async () => {
+    const html = await renderMarkup(h(CodeInline, null, () => 'npm install'));
+
+    expect(html).toBe('<code>npm install</code>');
   });
 });

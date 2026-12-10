@@ -18,7 +18,7 @@ import Brand from './fixtures/brand.vue';
 import CallToAction from './fixtures/call-to-action.vue';
 import Card from './fixtures/card.vue';
 import WelcomeEmail from './fixtures/welcome-email.vue';
-import { Tailwind, type TailwindConfig } from './tailwind';
+import { pixelBasedPreset, Tailwind, type TailwindConfig } from './tailwind';
 
 const headMissingError =
   'Tailwind: <head> not found inside <Tailwind>.\nMove <Head /> inside <Tailwind>, or remove these classes that require a <head>:';
@@ -35,10 +35,458 @@ describe('<Tailwind> component', () => {
     ).toBe('<div style="background-color:rgb(255,255,255)"></div>');
   });
 
+  it('never writes adjacent closing braces in the <style> so Outlook.com keeps every rule', async () => {
+    const html = await renderMarkup(
+      tailwind(() =>
+        h(Html, null, () => [
+          h(Head),
+          h(Body, null, () => [
+            h(
+              'a',
+              {
+                class: 'hover:underline sm:hover:bg-red-200',
+                href: 'https://example.com',
+              },
+              'link',
+            ),
+            h('div', { class: 'bg-red-500 sm:bg-green-500' }, 'box'),
+            h('div', { class: 'dark:bg-black' }, 'box'),
+          ]),
+        ]),
+      ),
+    );
+    const style = html.match(/<style>(.*?)<\/style>/)?.[1];
+
+    expect(style).toContain('@media (min-width:40rem)');
+    expect(style).toContain('@media (prefers-color-scheme:dark)');
+    expect(style).not.toContain('}}');
+  });
+
+  it('writes the default color of variant shadows in the <style> as rgb() with commas so Gmail keeps every rule', async () => {
+    const html = await renderMarkup(
+      tailwind(() =>
+        h(Html, null, () => [
+          h(Head),
+          h(Body, null, () =>
+            h('div', { class: 'md:shadow-md md:inset-shadow-sm' }, 'box'),
+          ),
+        ]),
+      ),
+    );
+    const style = html.match(/<style>(.*?)<\/style>/)?.[1];
+
+    expect(style).toContain('rgb(0,0,0,0.1)');
+    expect(style).not.toContain('rgb(0 0 0');
+  });
+
+  describe('variants that Tailwind writes as nested CSS', () => {
+    async function styleFor(className: string) {
+      // The empty config gives these their own Tailwind compiler. Rules that
+      // mention the `group` and `peer` classes of the other tests, which the
+      // compiler remembers, would show up in the <style> of an element using
+      // those classes otherwise.
+      const html = await renderMarkup(
+        tailwind(
+          () =>
+            h(Html, null, () => [
+              h(Head),
+              h(Body, null, () => h('div', { class: className }, 'content')),
+            ]),
+          { config: {} },
+        ),
+      );
+      return html.match(/<style>(.*?)<\/style>/)?.[1];
+    }
+
+    it.each([
+      [
+        'hover:underline',
+        '@media (hover:hover){.hover_underline:hover{text-decoration-line:underline!important} }',
+      ],
+      [
+        'focus:underline',
+        '.focus_underline:focus{text-decoration-line:underline!important}',
+      ],
+      [
+        'first:underline',
+        '.first_underline:first-child{text-decoration-line:underline!important}',
+      ],
+      [
+        'hover:focus:underline',
+        '@media (hover:hover){.hover_focus_underline:hover:focus{text-decoration-line:underline!important} }',
+      ],
+      [
+        'group-hover:underline',
+        '@media (hover:hover){:is(:where(.group):hover .group-hover_underline){text-decoration-line:underline!important} }',
+      ],
+      [
+        'peer-hover:underline',
+        '@media (hover:hover){:is(:where(.peer):hover~.peer-hover_underline){text-decoration-line:underline!important} }',
+      ],
+      [
+        '[&:hover,&:focus]:underline',
+        '.__hover___focus_underline:hover,.__hover___focus_underline:focus{text-decoration-line:underline!important}',
+      ],
+    ])('flattens %s into a single rule', async (className, expected) => {
+      expect(await styleFor(className)).toBe(expected);
+    });
+
+    it.each([
+      [
+        'sm:dark:bg-[#000]',
+        '@media (min-width:40rem) and (prefers-color-scheme:dark){.sm_dark_bg-_000{background-color:rgb(0,0,0)!important} }',
+      ],
+      [
+        'sm:max-lg:bg-[#000]',
+        '@media (min-width:40rem) and (max-width:64rem){.sm_max-lg_bg-_000{background-color:rgb(0,0,0)!important} }',
+      ],
+      [
+        'sm:hover:bg-[#000]',
+        '@media (min-width:40rem) and (hover:hover){.sm_hover_bg-_000:hover{background-color:rgb(0,0,0)!important} }',
+      ],
+      [
+        'dark:hover:bg-[#000]',
+        '@media (prefers-color-scheme:dark) and (hover:hover){.dark_hover_bg-_000:hover{background-color:rgb(0,0,0)!important} }',
+      ],
+      [
+        'sm:dark:hover:bg-[#000]',
+        '@media (min-width:40rem) and (prefers-color-scheme:dark) and (hover:hover){.sm_dark_hover_bg-_000:hover{background-color:rgb(0,0,0)!important} }',
+      ],
+      [
+        'md:group-hover:underline',
+        '@media (min-width:48rem) and (hover:hover){:is(:where(.group):hover .md_group-hover_underline){text-decoration-line:underline!important} }',
+      ],
+      [
+        'sm:print:hidden',
+        '@media print and (min-width:40rem){.sm_print_hidden{display:none!important} }',
+      ],
+      [
+        '[@media_only_screen]:dark:bg-[#000]',
+        '@media only screen and (prefers-color-scheme:dark){._media_only_screen_dark_bg-_000{background-color:rgb(0,0,0)!important} }',
+      ],
+    ])(
+      'combines the media queries of %s with and',
+      async (className, expected) => {
+        expect(await styleFor(className)).toBe(expected);
+      },
+    );
+
+    it.each([
+      [
+        'not-sm:dark:bg-[#000]',
+        '@media not (min-width:40rem){@media (prefers-color-scheme:dark){.not-sm_dark_bg-_000{background-color:rgb(0,0,0)!important} } }',
+      ],
+      [
+        'sm:not-print:hidden',
+        '@media (min-width:40rem){@media not print{.sm_not-print_hidden{display:none!important} } }',
+      ],
+      [
+        '[@media_screen]:print:hidden',
+        '@media screen{@media print{._media_screen_print_hidden{display:none!important} } }',
+      ],
+      [
+        '[@media(min-width:1px)_or_(max-width:2px)]:dark:bg-[#000]',
+        '@media (min-width:1px) or (max-width:2px){@media (prefers-color-scheme:dark){._mediamin-width_1px_or_max-width_2px_dark_bg-_000{background-color:rgb(0,0,0)!important} } }',
+      ],
+      [
+        '[@media(min-width:1px),(max-width:2px)]:dark:bg-[#000]',
+        '@media (min-width:1px),(max-width:2px){@media (prefers-color-scheme:dark){._mediamin-width_1px_max-width_2px_dark_bg-_000{background-color:rgb(0,0,0)!important} } }',
+      ],
+      [
+        'sm:supports-[display:grid]:grid',
+        '@media (min-width:40rem){@supports (display:grid){.sm_supports-display_grid_grid{display:grid!important} } }',
+      ],
+    ])(
+      'keeps the at-rules of %s separate when "and" would change their meaning',
+      async (className, expected) => {
+        expect(await styleFor(className)).toBe(expected);
+      },
+    );
+
+    it.each([
+      [
+        '@sm:underline',
+        '@container (min-width:24rem){._sm_underline{text-decoration-line:underline!important} }',
+      ],
+      [
+        '@sm:hover:underline',
+        '@container (min-width:24rem){@media (hover:hover){._sm_hover_underline:hover{text-decoration-line:underline!important} } }',
+      ],
+      [
+        'sm:@md:underline',
+        '@media (min-width:40rem){@container (min-width:28rem){.sm__md_underline{text-decoration-line:underline!important} } }',
+      ],
+      [
+        'starting:opacity-0',
+        '@starting-style{.starting_opacity-0{opacity:0%!important} }',
+      ],
+    ])(
+      'moves the other at-rules of %s out of the rule',
+      async (className, expected) => {
+        expect(await styleFor(className)).toBe(expected);
+      },
+    );
+
+    it.each(['@sm:underline', 'starting:opacity-0'])(
+      'does not inline the conditional %s onto the element',
+      async (className) => {
+        const html = await renderMarkup(
+          tailwind(
+            () =>
+              h(Html, null, () => [
+                h(Head),
+                h(Body, null, () => h('div', { class: className }, 'content')),
+              ]),
+            { config: {} },
+          ),
+        );
+
+        expect(html).not.toMatch(/<div[^>]* style=/);
+      },
+    );
+
+    it.each([
+      [
+        '[&_p]:underline',
+        '__p_underline',
+        '.__p_underline p{text-decoration-line:underline!important}',
+      ],
+      [
+        '[&>p]:underline',
+        '_gtp_underline',
+        '._gtp_underline>p{text-decoration-line:underline!important}',
+      ],
+      [
+        'aria-hidden:hidden',
+        'aria-hidden_hidden',
+        '.aria-hidden_hidden[aria-hidden="true"]{display:none!important}',
+      ],
+      [
+        '[&.active]:underline',
+        '__active_underline',
+        '.__active_underline.active{text-decoration-line:underline!important}',
+      ],
+      [
+        '[&:hover,&:focus]:[&_p]:underline',
+        '__hover___focus___p_underline',
+        ':is(.__hover___focus___p_underline:hover,.__hover___focus___p_underline:focus) p{text-decoration-line:underline!important}',
+      ],
+    ])(
+      'keeps %s conditional instead of inlining it',
+      async (className, sanitizedClassName, expectedStyle) => {
+        const html = await renderMarkup(
+          tailwind(
+            () =>
+              h(Html, null, () => [
+                h(Head),
+                h(Body, null, () => h('div', { class: className }, 'content')),
+              ]),
+            { config: {} },
+          ),
+        );
+
+        expect(html).toContain(
+          `<div class="${sanitizedClassName}">content</div>`,
+        );
+        expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(expectedStyle);
+      },
+    );
+
+    it('inlines the declarations of a custom utility and flattens its nested rules', async () => {
+      const html = await renderMarkup(
+        tailwind(
+          () =>
+            h(Html, null, () => [
+              h(Head),
+              h(Body, null, () => h('div', { class: 'link-swap' }, 'content')),
+            ]),
+          {
+            utility: '.link-swap { color: #f00; &:hover { color: #00f; } }',
+          },
+        ),
+      );
+
+      expect(html).toContain(
+        '<div class="link-swap" style="color:rgb(255,0,0)">',
+      );
+      expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(
+        '.link-swap:hover{color:rgb(0,0,255)!important}',
+      );
+    });
+
+    it('keeps the nested rules of a custom utility out of its inline styles', async () => {
+      const html = await renderMarkup(
+        tailwind(
+          () =>
+            h(Html, null, () => [
+              h(Head),
+              h(Body, null, () => h('div', { class: 'link-swap' }, 'content')),
+            ]),
+          {
+            utility:
+              '.link-swap { color: #f00; &.active { color: #00f; } & p { color: #0f0; } }',
+          },
+        ),
+      );
+
+      expect(html).toContain(
+        '<div class="link-swap" style="color:rgb(255,0,0)">',
+      );
+      expect(html.match(/<style>(.*?)<\/style>/)?.[1]).toBe(
+        '.link-swap.active{color:rgb(0,0,255)!important}.link-swap p{color:rgb(0,255,0)!important}',
+      );
+    });
+  });
+
   it("doesn't generate styles from text", async () => {
     expect(
       await renderMarkup(tailwind(() => 'container bg-red-500 bg-blue-300')),
     ).toBe('container bg-red-500 bg-blue-300');
+  });
+
+  it('resolves variables nested inside the definitions of other variables', async () => {
+    const html = await renderMarkup(
+      tailwind(() =>
+        h('div', { class: 'shadow-md ring-2' }, 'default shadow color'),
+      ),
+    );
+
+    expect(html).not.toContain('var(');
+    expect(html).toContain('0 4px 6px -1px rgb(0,0,0,0.1)');
+    expect(html).toContain('currentcolor');
+  });
+
+  it("uses each element's default shadow and ring colors independently", async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h('div', { class: 'shadow-md ring-2' }, 'card'),
+        h('div', { class: 'shadow-red-500 ring-blue-500' }, 'button'),
+      ]),
+    );
+
+    expect(html).not.toContain('var(');
+    expect(html).toContain('0 4px 6px -1px rgb(0,0,0,0.1)');
+    expect(html).toContain('currentcolor');
+  });
+
+  it('preserves local colors without changing a sibling with the same utilities', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h(
+          'div',
+          { class: 'shadow-md ring-2 shadow-[#ff0000] ring-[#0000ff]' },
+          'colored',
+        ),
+        h('div', { class: 'shadow-md ring-2' }, 'default'),
+      ]),
+    );
+    const [colored, defaultElement] = Array.from(
+      html.matchAll(/<div style="([^"]*)">/g),
+      (match) => match[1] ?? '',
+    );
+
+    expect(html).not.toContain('var(');
+    expect(colored).toContain('rgb(255,0,0');
+    expect(colored).toContain('rgb(0,0,255');
+    expect(defaultElement).toContain('rgb(0,0,0,0.1)');
+    expect(defaultElement).toContain('currentcolor');
+    expect(defaultElement).not.toContain('rgb(255,0,0');
+  });
+
+  it('resolves theme values passed through utility variables', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h(Head),
+        h(
+          'div',
+          { class: 'bg-linear-to-r from-red-500 via-green-500 to-blue-500' },
+          'gradient',
+        ),
+        h(
+          'div',
+          { class: 'shadow-md shadow-red-500 ring-2 ring-blue-500' },
+          'colored',
+        ),
+        h('div', { class: 'blur-sm translate-x-2' }, 'transformed'),
+      ]),
+    );
+    const [gradient, colored, transformed] = Array.from(
+      html.matchAll(/<div[^>]* style="([^"]*)"/g),
+      (match) => match[1] ?? '',
+    );
+
+    expect(html).not.toContain('var(');
+    expect(gradient).toContain(
+      'linear-gradient(to right,rgb(251,44,54) 0%,rgb(0,201,80) 50%,rgb(43,127,255) 100%)',
+    );
+    expect(colored).toContain('rgb(251,44,54');
+    expect(colored).toContain('rgb(43,127,255)');
+    expect(transformed).toContain('filter:blur(8px)');
+    expect(transformed).toContain('translate:0.5rem 0');
+  });
+
+  it('uses values that another class on the element defines', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h('p', { class: 'text-shadow-lg text-shadow-red-500' }, 'colored'),
+        h('p', { class: 'text-shadow-lg' }, 'default'),
+        h('p', { class: 'leading-[24px] text-sm' }, 'leading'),
+        h(
+          'div',
+          { class: 'bg-radial-[at_25%_25%] from-red-500 to-blue-500' },
+          'gradient',
+        ),
+      ]),
+    );
+    const [colored, defaultShadow, leading, gradient] = [
+      ...html.matchAll(/<(?:p|div)[^>]* style="([^"]*)"/g),
+    ].map((match) => match[1]);
+
+    expect(html).not.toContain('var(');
+    expect(colored).toContain('rgb(251,44,54');
+    expect(defaultShadow).toContain('rgb(0,0,0,0.1)');
+    expect(defaultShadow).not.toContain('rgb(251,44,54');
+    expect(leading).toContain('line-height:24px');
+    expect(gradient).toContain(
+      'radial-gradient(at 25% 25%,rgb(251,44,54) 0%,rgb(43,127,255) 100%)',
+    );
+  });
+
+  it('does not depend on classes added by earlier renders', async () => {
+    const config: TailwindConfig = { theme: { extend: {} } };
+    const defaults = () =>
+      tailwind(
+        () => [
+          h('p', { class: 'text-shadow-lg' }, 'text'),
+          h('p', { class: 'text-sm' }, 'leading'),
+        ],
+        { config },
+      );
+    const before = await renderMarkup(defaults());
+    await renderMarkup(
+      tailwind(
+        () => [
+          h('p', { class: 'text-shadow-lg text-shadow-red-500' }, 'text'),
+          h('p', { class: 'leading-[24px] text-sm' }, 'leading'),
+        ],
+        { config },
+      ),
+    );
+
+    expect(await renderMarkup(defaults())).toBe(before);
+  });
+
+  it('does not use hover shadow colors for the inline default', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h(Head),
+        h('div', { class: 'shadow-md hover:shadow-red-500' }, 'card'),
+      ]),
+    );
+
+    expect(html).not.toContain('var(');
+    expect(html).toContain('0 4px 6px -1px rgb(0,0,0,0.1)');
+    expect(html).toContain('hover_shadow-red-500');
   });
 
   it('computes the Outlook fallbacks of <Button> from its Tailwind classes', async () => {
@@ -179,7 +627,7 @@ describe('<Tailwind> component', () => {
         ]),
       ),
     ).toBe(
-      '<head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><style>@media (max-width:40rem){.max-sm_bg-red-500{background-color:rgb(251,44,54)!important}}@media (max-width:40rem){.max-sm_px-5{padding-right:1.25rem!important;padding-left:1.25rem!important}}</style></head><table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="max-sm_bg-red-500"><tbody><tr><td class="max-sm_px-5" style="padding-right:2.25rem;padding-left:2.25rem">x</td></tr></tbody></table>',
+      '<head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><style>@media (max-width:40rem){.max-sm_bg-red-500{background-color:rgb(251,44,54)!important} }@media (max-width:40rem){.max-sm_px-5{padding-right:1.25rem!important;padding-left:1.25rem!important} }</style></head><table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="max-sm_bg-red-500"><tbody><tr><td class="max-sm_px-5" style="padding-right:2.25rem;padding-left:2.25rem">x</td></tr></tbody></table>',
     );
   });
 
@@ -239,8 +687,35 @@ describe('<Tailwind> component', () => {
         ),
       ),
     ).toBe(
-      '<div style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 1px 3px 0 rgb(85,85,85,100%),0 1px 2px -1px rgb(85,85,85,100%)">shadow around here</div>',
+      '<div style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 1px 3px 0 rgb(85,85,85),0 1px 2px -1px rgb(85,85,85)">shadow around here</div>',
     );
+  });
+
+  it('inlines colors with an alpha or an opacity as a plain rgb()', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h('div', { class: 'shadow-lg shadow-[#ff000080]' }, 'alpha color'),
+        h(
+          'div',
+          { class: 'shadow-lg/50 shadow-red-500/40' },
+          'opacity modifier',
+        ),
+        h('div', { class: 'bg-[#ff000080]/50' }, 'background'),
+        h('div', { class: 'shadow-lg/20' }, 'default color'),
+      ]),
+    );
+    const [alphaColor, opacityModifier, background, defaultColor] = [
+      ...html.matchAll(/<div[^>]* style="([^"]*)"/g),
+    ].map((match) => match[1]);
+
+    expect(html).not.toContain('color-mix');
+    expect(html).not.toContain('oklab');
+    expect(alphaColor).toContain('rgb(255,0,0,0.5019607843137255)');
+    expect(opacityModifier).toContain('rgb(251,44,54,0.2)');
+    expect(background).toBe(
+      'background-color:rgb(255,0,0,0.25098039215686274)',
+    );
+    expect(defaultColor).toContain('rgb(0,0,0,0.2)');
   });
 
   it('only uses the variables of the classes an element has', async () => {
@@ -251,8 +726,8 @@ describe('<Tailwind> component', () => {
       ]),
     );
 
-    expect(html).toContain('rgb(85,85,85,100%)');
-    expect(html.split('rgb(85,85,85,100%)')).toHaveLength(3);
+    expect(html).toContain('rgb(85,85,85)');
+    expect(html.split('rgb(85,85,85)')).toHaveLength(3);
   });
 
   it('works with blocklist', async () => {
@@ -271,7 +746,7 @@ describe('<Tailwind> component', () => {
         ),
       ),
     ).toBe(
-      '<head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><style>@media (min-width:48rem){.md_p-4{padding:1rem!important}}</style></head><button type="button" class="bg-blue-600 md_p-4">Click me</button>',
+      '<head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><style>@media (min-width:48rem){.md_p-4{padding:1rem!important} }</style></head><button type="button" class="bg-blue-600 md_p-4">Click me</button>',
     );
   });
 
@@ -298,7 +773,7 @@ describe('<Tailwind> component', () => {
       '<div class="custom-class sm_bg-red-50 sm_text-sm md_text-lg" style="background-color:rgb(255,255,255)"></div>',
     );
     expect(html).toContain(
-      '<style>@media (min-width:40rem){.sm_bg-red-50{background-color:rgb(254,242,242)!important}}@media (min-width:40rem){.sm_text-sm{font-size:0.875rem!important;line-height:1.4285714285714286!important}}@media (min-width:48rem){.md_text-lg{font-size:1.125rem!important;line-height:1.5555555555555556!important}}</style>',
+      '<style>@media (min-width:40rem){.sm_bg-red-50{background-color:rgb(254,242,242)!important} }@media (min-width:40rem){.sm_text-sm{font-size:0.875rem!important;line-height:1.4285714285714286!important} }@media (min-width:48rem){.md_text-lg{font-size:1.125rem!important;line-height:1.5555555555555556!important} }</style>',
     );
   });
 
@@ -328,7 +803,7 @@ describe('<Tailwind> component', () => {
     );
 
     expect(html).toContain(
-      '<style>@media (prefers-color-scheme:dark){.text-body{color:orange!important}}</style>',
+      '<style>@media (prefers-color-scheme:dark){.text-body{color:orange!important} }</style>',
     );
     expect(html).toContain('<body class="text-body" dir="ltr" lang="en">');
     expect(html).toContain('<td dir="ltr" lang="en" style="color:green">');
@@ -356,7 +831,7 @@ describe('<Tailwind> component', () => {
     );
     // Once for each class the rule is keyed by, as in React Email
     const rule =
-      '@media (hover:hover){.group-hover_underline:is(:where(.group):hover *){text-decoration-line:underline!important}}';
+      '@media (hover:hover){:is(:where(.group):hover .group-hover_underline){text-decoration-line:underline!important} }';
     const style = html.match(/<style>(.*?)<\/style>/)?.[1];
     expect(style).toBe(`${rule}${rule}`);
   });
@@ -377,8 +852,12 @@ describe('<Tailwind> component', () => {
 
     expect(html).toContain('class="group_card"');
     expect(html).toContain('<div class="group_item">');
-    expect(html).toContain(':where(.group_card):hover *');
-    expect(html).toContain(':where(.group_item):focus *');
+    expect(html).toContain(
+      ':is(:where(.group_card):hover .group-hover_card_underline)',
+    );
+    expect(html).toContain(
+      ':is(:where(.group_item):focus .group-focus_item_text-red-500)',
+    );
     expect(html).not.toContain('group/');
   });
 
@@ -471,7 +950,7 @@ describe('<Tailwind> component', () => {
     );
 
     expect(html).toContain(
-      '<style>@media (min-width:1280px){.xl_bg-green-500{background-color:rgb(0,201,80)!important}}@media (min-width:1536px){.twoxl_bg-blue-500{background-color:rgb(43,127,255)!important}}</style>',
+      '<style>@media (min-width:1280px){.xl_bg-green-500{background-color:rgb(0,201,80)!important} }@media (min-width:1536px){.twoxl_bg-blue-500{background-color:rgb(43,127,255)!important} }</style>',
     );
     expect(html).toContain(
       '<div class="xl_bg-green-500" style="background-color:rgb(255,226,226)">Test</div><div class="twoxl_bg-blue-500">Test</div>',
@@ -494,7 +973,7 @@ describe('<Tailwind> component', () => {
     );
 
     expect(html).toBe(
-      '<head><style>@media (min-width:64rem){.lg_max-h-calc50pxplus5rem{max-height:calc(50px + 5rem)!important}}</style></head><div class="lg_max-h-calc50pxplus5rem" style="max-height:calc(50px + 3rem);background-color:rgb(255,226,226)"><div style="height:200px">something tall</div></div>',
+      '<head><style>@media (min-width:64rem){.lg_max-h-calc50pxplus5rem{max-height:calc(50px + 5rem)!important} }</style></head><div class="lg_max-h-calc50pxplus5rem" style="max-height:calc(50px + 3rem);background-color:rgb(255,226,226)"><div style="height:200px">something tall</div></div>',
     );
   });
 
@@ -532,7 +1011,7 @@ describe('<Tailwind> component', () => {
     );
 
     expect(html.slice(0, html.indexOf('</head>') + 7)).toBe(
-      '<html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><title>Hi</title><style>@media (min-width:40rem){.sm_text-lg{font-size:1.125rem!important;line-height:1.5555555555555556!important}}</style><style>* { font-family: \'Inter\', Arial; }</style></head>',
+      '<html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><title>Hi</title><style>@media (min-width:40rem){.sm_text-lg{font-size:1.125rem!important;line-height:1.5555555555555556!important} }</style><style>* { font-family: \'Inter\', Arial; }</style></head>',
     );
   });
 
@@ -583,7 +1062,7 @@ describe('<Tailwind> component', () => {
       );
 
       expect(html).toBe(
-        '<html lang="en"><head><style>@media (min-width:40rem){.sm_bg-red-300{background-color:rgb(255,162,162)!important}}@media (min-width:48rem){.md_bg-red-400{background-color:rgb(255,100,103)!important}}@media (min-width:64rem){.lg_bg-red-500{background-color:rgb(251,44,54)!important}}</style></head><body><div class="sm_bg-red-300 md_bg-red-400 lg_bg-red-500" style="background-color:rgb(255,201,201)"></div></body></html>',
+        '<html lang="en"><head><style>@media (min-width:40rem){.sm_bg-red-300{background-color:rgb(255,162,162)!important} }@media (min-width:48rem){.md_bg-red-400{background-color:rgb(255,100,103)!important} }@media (min-width:64rem){.lg_bg-red-500{background-color:rgb(251,44,54)!important} }</style></head><body><div class="sm_bg-red-300 md_bg-red-400 lg_bg-red-500" style="background-color:rgb(255,201,201)"></div></body></html>',
       );
     });
 
@@ -613,7 +1092,7 @@ describe('<Tailwind> component', () => {
       );
 
       expect(html).toBe(
-        '<html lang="en"><head><style>@media (min-width:40rem){.text-body{color:darkgreen!important}}</style></head><body><div class="text-body" style="color:green"></div></body></html>',
+        '<html lang="en"><head><style>@media (min-width:40rem){.text-body{color:darkgreen!important} }</style></head><body><div class="text-body" style="color:green"></div></body></html>',
       );
     });
 
@@ -639,7 +1118,7 @@ describe('<Tailwind> component', () => {
       expect(style).toContain('.hover_bg-red-600:hover');
       expect(style).toContain('.focus_bg-red-700:focus');
       expect(style).toContain(
-        '@media (min-width:64rem){.lg_bg-red-500{background-color:rgb(251,44,54)!important}}',
+        '@media (min-width:64rem){.lg_bg-red-500{background-color:rgb(251,44,54)!important} }',
       );
       expect(style).not.toMatch(/@media \(width/);
     });
@@ -705,7 +1184,7 @@ describe('<Tailwind> component', () => {
       );
 
       expect(html).toBe(
-        '<html lang="en"><head><style>@media (min-width:40rem){.sm_bg-red-500{background-color:rgb(251,44,54)!important}}</style><style></style><link></head><body><div class="sm_bg-red-500" style="background-color:rgb(255,201,201)"></div></body></html>',
+        '<html lang="en"><head><style>@media (min-width:40rem){.sm_bg-red-500{background-color:rgb(251,44,54)!important} }</style><style></style><link></head><body><div class="sm_bg-red-500" style="background-color:rgb(255,201,201)"></div></body></html>',
       );
     });
   });
@@ -725,7 +1204,7 @@ describe('<Tailwind> component', () => {
             <meta name="x-apple-disable-message-reformatting" />
             <title>Welcome, Ana</title>
             <style>
-              @media (min-width:40rem){.sm_px-10{padding-right:2.5rem!important;padding-left:2.5rem!important}}
+              @media (min-width:40rem){.sm_px-10{padding-right:2.5rem!important;padding-left:2.5rem!important} }
             </style>
           </head>
           <body dir="ltr" lang="en" style="background-color:rgb(255,255,255)">
@@ -734,7 +1213,7 @@ describe('<Tailwind> component', () => {
               style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0">
               Welcome, Ana
               <div>
-                 ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿ ‌​‍‎‏﻿
+                 ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿ ‌​‍﻿
               </div>
             </div>
             <table
@@ -874,6 +1353,32 @@ describe('<Tailwind> component', () => {
   });
 
   describe('with css configuration', () => {
+    it.each([
+      '--color-brand: blue;',
+      '--color-brand: blue !important; --color-brand: green;',
+    ])(
+      'uses a custom utility local theme override: %s',
+      async (declarations) => {
+        const html = await renderMarkup(
+          tailwind(
+            () => [
+              h('div', { id: 'theme-default', class: 'bg-brand' }, 'default'),
+              h('div', { id: 'local-override', class: 'card' }, 'overridden'),
+            ],
+            {
+              theme: '@theme { --color-brand: red; }',
+              utility: `.card { ${declarations} color: var(--color-brand); }`,
+            },
+          ),
+        );
+
+        expect(html).toContain(
+          '<div id="theme-default" style="background-color:red">',
+        );
+        expect(html).toContain('<div id="local-override" style="color:blue">');
+      },
+    );
+
     it('supports a custom theme', async () => {
       expect(
         await renderMarkup(
@@ -898,6 +1403,55 @@ describe('<Tailwind> component', () => {
       ).toBe(
         '<div style="box-shadow:0 4px 6px rgb(0,0,0,0.1);border-radius:8px"></div>',
       );
+    });
+  });
+
+  describe('with pixelBasedPreset', () => {
+    const styleFor = async (className: string) => {
+      const html = await renderMarkup(
+        tailwind(() => h('div', { class: className }), {
+          config: { presets: [pixelBasedPreset] },
+        }),
+      );
+      return html.match(/style="([^"]*)"/)?.[1];
+    };
+
+    it.each([
+      ['rounded', 'border-radius:4px'],
+      ['rounded-sm', 'border-radius:4px'],
+      ['rounded-md', 'border-radius:6px'],
+      ['rounded-lg', 'border-radius:8px'],
+      ['rounded-4xl', 'border-radius:32px'],
+      ['max-w-md', 'max-width:448px'],
+      ['max-w-7xl', 'max-width:1280px'],
+    ])('converts %s to pixels', async (className, expected) => {
+      expect(await styleFor(className)).toBe(expected);
+    });
+
+    it('does not leave rem in the radius or max-width scales', async () => {
+      const classes = [
+        ...['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'].map(
+          (size) => `rounded-${size}`,
+        ),
+        ...[
+          '3xs',
+          '2xs',
+          'xs',
+          'sm',
+          'md',
+          'lg',
+          'xl',
+          '2xl',
+          '3xl',
+          '4xl',
+          '5xl',
+          '6xl',
+          '7xl',
+        ].map((size) => `max-w-${size}`),
+      ];
+      for (const className of classes) {
+        expect(await styleFor(className), className).not.toContain('rem');
+      }
     });
   });
 });

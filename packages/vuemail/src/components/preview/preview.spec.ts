@@ -3,7 +3,7 @@ import { renderMarkup } from '../utils/render-markup';
 import Interpolated from './fixtures/interpolated.vue';
 import { Preview, renderWhiteSpace } from './preview';
 
-const whiteSpaceCharacters = '\xa0‌​‍‎‏﻿';
+const whiteSpaceCharacters = '\xa0‌​‍﻿';
 const hiddenStyle =
   'display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0';
 
@@ -13,6 +13,16 @@ describe('<Preview> component', () => {
     expect(await renderMarkup(h(Preview, null, () => text))).toBe(
       `<title>${text}</title><div data-skip-in-text="true" style="${hiddenStyle}">${text}<div>${whiteSpaceCharacters.repeat(200 - text.length)}</div></div>`,
     );
+  });
+
+  it('pads only with characters spam filters ignore as preview padding', async () => {
+    const html = await renderMarkup(h(Preview, null, () => 'Short text'));
+    const padding = html.match(/<div>([^<]*)<\/div>/)?.[1];
+
+    // rspamd's HIDDEN_TEXT rule counts any other hidden character, so padding
+    // made of anything else gets scored as hidden text
+    expect(padding).toMatch(/^[\s\p{Z}\u200b-\u200d\ufeff]+$/u);
+    expect(padding).not.toMatch(/[\u200e\u200f]/);
   });
 
   it('joins the text of all of its children', async () => {

@@ -23,6 +23,7 @@ async function composeVueEmail(params: {
   editor: Editor;
   preview?: string;
   previewMode?: boolean;
+  pretty?: boolean;
 }): Promise<{ html: string; text: string; unformattedHtml: string }>;
 ```
 
@@ -42,13 +43,18 @@ async function composeVueEmail(params: {
   `<style>` that keeps some content readable in dark-mode email clients.
 </ResponseField>
 
+<ResponseField name="pretty" type="boolean" default="true">
+  Formats `html` for reading. Set it to `false` to skip formatting, which makes `html` the same
+  as `unformattedHtml` and avoids the cost of formatting large emails.
+</ResponseField>
+
 ## Return value
 
 Returns a `Promise` that resolves to an object with:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `html` | `string` | Full HTML email string, formatted for reading |
+| `html` | `string` | Full HTML email string, formatted for reading unless `pretty` is `false` |
 | `text` | `string` | Plain text version for email clients that don't support HTML |
 | `unformattedHtml` | `string` | The same HTML without formatting, better for storing or sending |
 
@@ -57,6 +63,7 @@ The formatted HTML and the plain text are generated in parallel for performance.
 <Tip>
   Formatting can make the HTML of deeply nested table layouts several times larger, without
   changing how it looks. Store and send `unformattedHtml`, and keep `html` for displaying the code.
+  If you never display the code, pass `pretty: false` to skip formatting.
 </Tip>
 
 ---

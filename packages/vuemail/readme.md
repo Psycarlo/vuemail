@@ -106,7 +106,7 @@ npx vuemail build
 | Flag                      | Default    | Description                                                                |
 | ------------------------- | ---------- | -------------------------------------------------------------------------- |
 | `-d, --dir <path>`        | `./emails` | Directory with your email templates                                        |
-| `-o, --outDir <path>`     | `.vuemail` | Output directory                                                           |
+| `-o, --outDir <path>`     | `.vuemail` | Output directory, emptied before every build                               |
 | `-c, --clients <clients>` |            | Comma-separated list of email clients to show compatibility warnings for |
 | `--vite-plugins <path>` |            | Module whose default export is an array of Vite plugins (or a function returning one) to compile your emails with |
 
@@ -133,7 +133,7 @@ npx vuemail export
 
 | Flag                          | Default    | Description                                                             |
 | ----------------------------- | ---------- | ----------------------------------------------------------------------- |
-| `--outDir <path>`             | `out`      | Output directory                                                        |
+| `--outDir <path>`             | `out`      | Output directory, emptied before every export                           |
 | `-p, --pretty`                | `false`    | Pretty print the output                                                 |
 | `-t, --plainText`             | `false`    | Set output format as plain text                                         |
 | `-d, --dir <path>`            | `./emails` | Directory with your email templates                                     |

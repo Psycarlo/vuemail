@@ -9,5 +9,6 @@ export default defineConfig({
     globals: true,
     environment: 'happy-dom',
     include: ['src/**/*.spec.ts'],
+    setupFiles: ['./vitest.setup.ts'],
   },
 });

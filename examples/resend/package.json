@@ -11,9 +11,9 @@
   },
   "dependencies": {
     "@vuemaildev/nuxt": "0.1.0",
-    "nuxt": "4.5.2",
-    "resend": "6.30.0",
-    "vue": "3.5.43",
+    "nuxt": "4.7.1",
+    "resend": "6.43.1",
+    "vue": "3.5.47",
     "@vuemaildev/vuemail": "0.1.0"
   },
   "devDependencies": {

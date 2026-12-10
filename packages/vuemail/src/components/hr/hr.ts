@@ -22,7 +22,9 @@ export const Hr = defineComponent(
         style: styleToString({
           width: '100%',
           border: 'none',
-          borderColor: 'transparent',
+          ...(style.borderColor === undefined && {
+            borderColor: 'transparent',
+          }),
           borderTop: '1px solid #eaeaea',
           ...style,
         }),

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import logSymbols from 'log-symbols';
 import type { PluginOption } from 'vite';
@@ -11,6 +12,7 @@ import { registerSpinnerAutostopping } from './register-spinner-autostopping';
 import { ReportedError } from './reported-error';
 import { createSpinner, type Spinner, stopSpinnerAndPersist } from './spinner';
 import { tree } from './tree';
+import { getUnsafeOutDirMessage } from './unsafe-out-dir';
 
 type Vuemail = typeof import('@vuemaildev/vuemail');
 
@@ -107,6 +109,24 @@ export async function exportTemplates(options: ExportTemplatesOptions) {
   const metadata = await getEmailsDirectoryMetadata(emailsDirectory, true);
   if (!metadata) {
     const message = `Could not find the directory at ${options.emailsDir}`;
+    if (spinner) {
+      stopSpinnerAndPersist(spinner, {
+        symbol: logSymbols.error,
+        text: message,
+      });
+    } else {
+      console.error(message);
+    }
+    throw new ReportedError(message);
+  }
+
+  const unsafeOutDirMessage = getUnsafeOutDirMessage(
+    outputDirectory,
+    emailsDirectory,
+    { cwd, homeDirectory: os.homedir() },
+  );
+  if (unsafeOutDirMessage) {
+    const message = `${unsafeOutDirMessage} Choose a different --outDir, such as "out".`;
     if (spinner) {
       stopSpinnerAndPersist(spinner, {
         symbol: logSymbols.error,

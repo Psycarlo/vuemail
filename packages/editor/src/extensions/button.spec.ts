@@ -32,3 +32,26 @@ describe('EditorButton Node', () => {
     ).toMatchSnapshot();
   });
 });
+
+describe('EditorButton Node in Apple Mail dark mode', () => {
+  it('serializes a pure black background as #010101 and pins a light label', async () => {
+    const renderToVueEmail = Button.config.renderToVueEmail;
+    const html = await renderToHtml(() =>
+      renderToVueEmail({
+        node: {
+          type: 'button',
+          attrs: {
+            href: 'https://example.com',
+            style: 'background-color: #000000; color: #ffffff',
+          },
+        },
+        style: buttonStyle,
+        extension: Button,
+        children: 'Click me',
+      }),
+    );
+
+    expect(html).toContain('background-color:#010101');
+    expect(html).toContain('-webkit-text-fill-color:#ffffff');
+  });
+});

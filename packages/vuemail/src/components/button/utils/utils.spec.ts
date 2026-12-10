@@ -7,6 +7,11 @@ describe('convertToPx', () => {
     expect(result).toBe(10);
   });
 
+  it('converts "9pt" to 12', () => {
+    const result = convertToPx('9pt');
+    expect(result).toBe(12);
+  });
+
   it('converts "2em" to 32', () => {
     const result = convertToPx('2em');
     expect(result).toBe(32);
@@ -32,8 +37,18 @@ describe('convertToPx', () => {
     expect(result).toBe(0);
   });
 
-  it('converts empaddingTopy input to 0', () => {
+  it('converts empty input to undefined', () => {
     const result = convertToPx('');
+    expect(result).toBeUndefined();
+  });
+
+  it('converts undefined input to undefined', () => {
+    const result = convertToPx(undefined);
+    expect(result).toBeUndefined();
+  });
+
+  it('keeps 0 as 0', () => {
+    const result = convertToPx(0);
     expect(result).toBe(0);
   });
 });
@@ -109,6 +124,16 @@ describe('parsePadding', () => {
     });
   });
 
+  it('keeps a specific padding value of 0 over the general padding value', () => {
+    const result = parsePadding({ padding: '12px 20px', paddingTop: 0 });
+    expect(result).toEqual({
+      paddingTop: 0,
+      paddingRight: 20,
+      paddingBottom: 12,
+      paddingLeft: 20,
+    });
+  });
+
   it('overrides general padding value with specific padding value if specified', () => {
     const result = parsePadding({ padding: 10, paddingRight: '1em' });
     expect(result).toEqual({
@@ -117,6 +142,42 @@ describe('parsePadding', () => {
       paddingBottom: 10,
       paddingLeft: 10,
     });
+  });
+
+  it('does not turn calc() or var() padding into 0', () => {
+    const untouched = {
+      paddingTop: undefined,
+      paddingRight: undefined,
+      paddingBottom: undefined,
+      paddingLeft: undefined,
+    };
+    expect(parsePadding({ padding: 'calc(8px + 4px)' })).toEqual(untouched);
+    expect(parsePadding({ padding: 'var(--space-3)' })).toEqual(untouched);
+    expect(parsePadding({ padding: '8px calc(4px + 4px)' })).toEqual({
+      paddingTop: 8,
+      paddingRight: undefined,
+      paddingBottom: 8,
+      paddingLeft: undefined,
+    });
+    expect(parsePadding({ padding: 'calc(8px + 4px) 12px' })).toEqual({
+      paddingTop: undefined,
+      paddingRight: 12,
+      paddingBottom: undefined,
+      paddingLeft: 12,
+    });
+    expect(parsePadding({ padding: '0 20px' })).toEqual({
+      paddingTop: 0,
+      paddingRight: 20,
+      paddingBottom: 0,
+      paddingLeft: 20,
+    });
+    expect(parsePadding({ padding: '20px 0 48px' })).toEqual({
+      paddingTop: 20,
+      paddingRight: 0,
+      paddingBottom: 48,
+      paddingLeft: 0,
+    });
+    expect(parsePadding({ paddingTop: 'var(--space-3)' })).toEqual(untouched);
   });
 });
 

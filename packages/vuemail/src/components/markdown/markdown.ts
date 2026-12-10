@@ -5,6 +5,7 @@ import { h } from '../utils/h';
 import { getSlotText } from '../utils/slot-text';
 import { styleToString } from '../utils/style';
 import { type StylesType, styles } from './styles';
+import { escapeHtml } from './utils/escape-html';
 import { parseCssInJsToInlineCss } from './utils/parse-css-in-js-to-inline-css';
 
 export type MarkdownProps = HTMLAttributes & {
@@ -38,14 +39,14 @@ function createRenderer(finalStyles: StylesType) {
   };
 
   // TODO: Support all options
-  renderer.code = ({ text }) => {
+  renderer.code = ({ text, escaped }) => {
     text = `${text.replace(/\n$/, '')}\n`;
 
-    return `<pre${styleAttribute(finalStyles.codeBlock)}><code>${text}</code></pre>\n`;
+    return `<pre${styleAttribute(finalStyles.codeBlock)}><code>${escaped ? text : escapeHtml(text)}</code></pre>\n`;
   };
 
   renderer.codespan = ({ text }) => {
-    return `<code${styleAttribute(finalStyles.codeInline)}>${text}</code>`;
+    return `<code${styleAttribute(finalStyles.codeInline)}>${escapeHtml(text)}</code>`;
   };
 
   renderer.del = ({ tokens }) => {
@@ -87,11 +88,7 @@ function createRenderer(finalStyles: StylesType) {
   };
 
   renderer.listitem = ({ tokens, loose }) => {
-    const hasNestedList = tokens.some((token) => token.type === 'list');
-    const text =
-      loose || hasNestedList
-        ? renderer.parser.parse(tokens)
-        : renderer.parser.parseInline(tokens);
+    const text = renderer.parser.parse(tokens, !!loose);
 
     return `<li${styleAttribute(finalStyles.li)}>${text}</li>\n`;
   };
@@ -141,7 +138,7 @@ function createRenderer(finalStyles: StylesType) {
     const type = header ? 'th' : 'td';
     const alignment = align ? ` align="${align}"` : '';
 
-    return `<${type}${alignment}${styleAttribute(finalStyles.td)}>${text}</${type}>\n`;
+    return `<${type}${alignment}${styleAttribute(finalStyles[type])}>${text}</${type}>\n`;
   };
 
   renderer.tablerow = ({ text }) => {

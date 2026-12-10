@@ -60,7 +60,7 @@ describe('create-vuemail', () => {
   test('creates vuemail-starter from the template', async () => {
     const createProcess = createVuemail([]);
     expect(createProcess.status, createProcess.stderr).toBe(0);
-    expect(createProcess.stderr).toContain('Vuemail Starter files ready');
+    expect(createProcess.stdout).toContain('✔ Vuemail Starter files ready');
     expect(createProcess.stdout).toContain('vercel-invite-user.vue');
 
     const starterPath = path.join(testPath, 'vuemail-starter');

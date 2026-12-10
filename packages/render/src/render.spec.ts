@@ -137,6 +137,40 @@ describe('render', () => {
     ).toBe('This should be rendered in plain text');
   });
 
+  it('keeps raw HTML link URLs with mixed-case attribute names in plain text', async () => {
+    const Email = defineComponent({
+      render: () =>
+        h('div', {
+          innerHTML: '<a HrEf="https://example.com/Pay">Pay invoice</a>',
+        }),
+    });
+
+    const output = await render(
+      Email,
+      {},
+      { plainText: true, unstableTextConversion: true },
+    );
+
+    expect(output).toContain('Pay invoice https://example.com/Pay');
+  });
+
+  it.each([false, true])(
+    'leaves a <title> written in the body out of plain text, unstableTextConversion %s',
+    async (unstableTextConversion) => {
+      const Email = defineComponent({
+        render: () =>
+          h('div', [
+            h('title', 'Your login code is 482913'),
+            h('p', 'Hi Ana,'),
+          ]),
+      });
+
+      expect(
+        await render(Email, {}, { plainText: true, unstableTextConversion }),
+      ).toBe('Hi Ana,');
+    },
+  );
+
   it('moves the titles components mark to be hoisted into the head', async () => {
     const Email = defineComponent({
       render: () =>

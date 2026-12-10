@@ -11,5 +11,8 @@ export function isPartInlinable(part: CssNode): boolean {
         node.type === 'PseudoElementSelector',
     ) !== null;
 
-  return !hasAtRuleInside && !hasPseudoSelector;
+  // A nested rule, like `&.active`, only applies in its own context
+  const hasNestedRule = find(part, (node) => node.type === 'Rule') !== null;
+
+  return !hasAtRuleInside && !hasPseudoSelector && !hasNestedRule;
 }

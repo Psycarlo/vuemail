@@ -22,7 +22,7 @@ describe('@vuemaildev/nuxt', async () => {
     );
     expect(html).toContain('background-color:rgb(0,166,62)');
     expect(html).toContain(
-      '<style>@media (min-width:40rem){.sm_p-8{padding:2rem!important}}</style>',
+      '<style>@media (min-width:40rem){.sm_p-8{padding:2rem!important} }</style>',
     );
     expect(html).not.toMatch(/class="[^"]*\b(bg-white|text-lg|rounded)\b/);
   });

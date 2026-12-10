@@ -16,7 +16,9 @@ const PREVIEW_MAX_LENGTH = 200;
 const hiddenStyle =
   'display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0';
 
-const whiteSpaceCodes = '\xa0‌​‍‎‏﻿';
+// Spam filters such as rspamd ignore these as preview padding, but count the
+// direction marks U+200E and U+200F as hidden text, so those are left out.
+const whiteSpaceCodes = '\xa0‌​‍﻿';
 
 export const renderWhiteSpace = (text: string) => {
   if (text.length >= PREVIEW_MAX_LENGTH) {

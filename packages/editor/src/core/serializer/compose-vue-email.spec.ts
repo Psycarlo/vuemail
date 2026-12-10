@@ -1,11 +1,17 @@
 import type { AnyExtension, JSONContent } from '@tiptap/core';
 import { Editor } from '@tiptap/core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { pretty } from '@vuemaildev/vuemail';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
 import { StarterKit } from '../../extensions';
 import { EmailTheming } from '../../plugins/email-theming/extension';
 import { composeVueEmail } from './compose-vue-email';
 import { EmailNode } from './email-node';
+
+vi.mock('@vuemaildev/vuemail', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@vuemaildev/vuemail')>();
+  return { ...actual, pretty: vi.fn(actual.pretty) };
+});
 
 /**
  * Minimal theme data structure for testing global content.
@@ -597,4 +603,83 @@ it('exposes unformattedHtml alongside the prettified html and text', async () =>
   // And the unformatted version is shorter precisely because indentation
   // is the only difference.
   expect(result.unformattedHtml.length).toBeLessThan(result.html.length);
+});
+
+describe('pretty option', () => {
+  it('returns the unformatted HTML as html when pretty is false', async () => {
+    const content = docWithGlobalContent([
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'Hello world' }],
+      },
+    ]);
+
+    const ed = createEditorWithContent(content, [EmailTheming]);
+    const result = await composeVueEmail({ editor: ed, pretty: false });
+
+    expect(result.html).toBe(result.unformattedHtml);
+    expect(result.html).toContain('Hello world');
+    expect(result.html).not.toMatch(/>\s+</);
+    expect(result.text).toContain('Hello world');
+  });
+
+  it('skips Prettier and otherwise matches the default output when pretty is false', async () => {
+    const content = docWithGlobalContent([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'Hello ' },
+          { type: 'text', text: 'world', marks: [{ type: 'bold' }] },
+        ],
+      },
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              {
+                type: 'paragraph',
+                content: [{ type: 'text', text: 'List item' }],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    const ed = createEditorWithContent(content, [EmailTheming]);
+
+    vi.mocked(pretty).mockClear();
+    const unprettified = await composeVueEmail({ editor: ed, pretty: false });
+    expect(pretty).not.toHaveBeenCalled();
+
+    const prettified = await composeVueEmail({ editor: ed, pretty: true });
+    expect(pretty).toHaveBeenCalledTimes(1);
+
+    expect(unprettified.unformattedHtml).toBe(prettified.unformattedHtml);
+    expect(unprettified.text).toBe(prettified.text);
+    expect(unprettified.html).toBe(prettified.unformattedHtml);
+    expect(unprettified.html).not.toBe(prettified.html);
+  });
+
+  it('composes layouts too deeply nested for Prettier when pretty is false', async () => {
+    let block: JSONContent = {
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'Deepest paragraph' }],
+    };
+    for (let level = 0; level < 500; level++) {
+      block = { type: 'blockquote', content: [block] };
+    }
+
+    const ed = createEditorWithContent({ type: 'doc', content: [block] });
+
+    await expect(composeVueEmail({ editor: ed })).rejects.toThrow(
+      'Maximum call stack size exceeded',
+    );
+
+    const result = await composeVueEmail({ editor: ed, pretty: false });
+    expect(result.unformattedHtml).toContain('Deepest paragraph');
+    expect(result.html).toBe(result.unformattedHtml);
+  }, 60_000);
 });
