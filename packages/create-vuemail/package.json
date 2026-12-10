@@ -18,8 +18,7 @@
   "dependencies": {
     "commander": "catalog:",
     "fs-extra": "^11.3.3",
-    "log-symbols": "^7.0.0",
-    "ora": "^8.0.0"
+    "picospinner": "^3.0.0"
   },
   "repository": {
     "type": "git",
