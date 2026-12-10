@@ -170,6 +170,16 @@ const imageTrigger = bubbleMenuTriggers.node('image');
   Distance from the selection in pixels.
 </ResponseField>
 
+<ResponseField name="append-to" type="HTMLElement | (() => HTMLElement)">
+  Element the menu is mounted in. Defaults to the editor's parent element.
+</ResponseField>
+
+<ResponseField name="options" type="object">
+  Floating UI options for the menu, such as `strategy`, `flip` or `shift`.
+  Its `placement` and `offset` win over the `placement` and `offset` props,
+  and its `onHide` runs alongside `@hide`.
+</ResponseField>
+
 <ResponseField name="@hide" type="() => void">
   Emitted when the bubble menu is hidden.
 </ResponseField>

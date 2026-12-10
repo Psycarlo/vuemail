@@ -6,6 +6,10 @@ import { provideCurrentEditor } from '../../email-editor/use-current-editor';
 import { StarterKit } from '../../extensions';
 import BubbleMenuRoot from './root.vue';
 
+const menuProps = vi.hoisted(() => ({
+  current: {} as { appendTo?: unknown; options?: Record<string, unknown> },
+}));
+
 vi.mock('@tiptap/vue-3/menus', async () => {
   const { defineComponent, h } = await import('vue');
   return {
@@ -15,6 +19,7 @@ vi.mock('@tiptap/vue-3/menus', async () => {
         editor: { type: Object, required: true },
         pluginKey: { type: Object, default: undefined },
         shouldShow: { type: Function, default: null },
+        appendTo: { type: [Object, Function], default: undefined },
         options: {
           type: Object as () => {
             placement?: string;
@@ -25,8 +30,12 @@ vi.mock('@tiptap/vue-3/menus', async () => {
         },
       },
       setup(props, { attrs, slots }) {
-        return () =>
-          h(
+        return () => {
+          menuProps.current = {
+            appendTo: props.appendTo,
+            options: props.options,
+          };
+          return h(
             'div',
             {
               class: attrs.class,
@@ -37,6 +46,7 @@ vi.mock('@tiptap/vue-3/menus', async () => {
             },
             slots.default?.(),
           );
+        };
       },
     }),
   };
@@ -180,6 +190,37 @@ describe('BubbleMenuRoot', () => {
         .element as HTMLElement;
       expect(root.dataset.placement).toBe('top');
       expect(root.dataset.offset).toBe('16');
+
+      wrapper.unmount();
+    });
+
+    it('forwards appendTo and floating options to the BubbleMenu', async () => {
+      const appendTo = document.createElement('div');
+      const scrollTarget = document.createElement('div');
+      const onHide = vi.fn();
+      const optionsOnHide = vi.fn();
+
+      const wrapper = await renderWithEditor(() =>
+        h(BubbleMenuRoot, {
+          placement: 'top',
+          onHide,
+          appendTo,
+          options: { offset: 12, scrollTarget, onHide: optionsOnHide },
+        }),
+      );
+
+      expect(menuProps.current.appendTo).toBe(appendTo);
+      expect(menuProps.current.options).toMatchObject({
+        placement: 'top',
+        offset: 12,
+        scrollTarget,
+      });
+      const hide = menuProps.current.options?.onHide as
+        | (() => void)
+        | undefined;
+      hide?.();
+      expect(onHide).toHaveBeenCalledOnce();
+      expect(optionsOnHide).toHaveBeenCalledOnce();
 
       wrapper.unmount();
     });

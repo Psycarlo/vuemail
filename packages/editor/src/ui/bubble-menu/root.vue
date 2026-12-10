@@ -38,6 +38,7 @@ import { BubbleMenuNodeSelector } from './node-selector';
 import { BubbleMenuStrike } from './strike';
 import { bubbleMenuTriggers, type TriggerFn, type TriggerParams } from './triggers';
 import { BubbleMenuUnderline } from './underline';
+import type { BubbleMenuAppendTo, BubbleMenuOptions } from './types';
 import { BubbleMenuUppercase } from './uppercase';
 
 export interface BubbleMenuRootProps
@@ -50,6 +51,13 @@ export interface BubbleMenuRootProps
   offset?: number;
   /** Called when the menu hides, also as `@hide`. */
   onHide?: () => void;
+  /** Where the menu element is mounted. */
+  appendTo?: BubbleMenuAppendTo;
+  /**
+   * Floating UI options, merged over `placement` and `offset`. Its `onHide`
+   * runs alongside the `onHide` prop.
+   */
+  options?: BubbleMenuOptions;
 }
 
 defineOptions({ name: 'BubbleMenuRoot', inheritAttrs: false });
@@ -121,10 +129,12 @@ const handleLinkSelectorOpenChange = (open: boolean) => {
 const options = {
   placement: props.placement,
   offset: props.offset,
+  ...props.options,
   onHide: () => {
     context.setIsEditing(false);
     isNodeSelectorOpen.value = false;
     isLinkSelectorOpen.value = false;
+    props.options?.onHide?.();
     props.onHide?.();
   },
 };
@@ -132,7 +142,10 @@ const options = {
 // The menu plugin reads its options once, send it the new ones on changes.
 watch(
   () => [props.placement, props.offset] as const,
-  ([placement, offset]) => {
+  ([propPlacement, propOffset]) => {
+    // Like at setup, the `options` prop wins over `placement` and `offset`.
+    const placement = props.options?.placement ?? propPlacement;
+    const offset = props.options?.offset ?? propOffset;
     options.placement = placement;
     options.offset = offset;
     const currentEditor = editor.value;
@@ -168,6 +181,7 @@ const editors = computed(() => (editor.value ? [editor.value] : []));
         :plugin-key="resolvedPluginKey"
         data-re-bubble-menu=""
         :should-show="shouldShow"
+        :append-to="appendTo"
         :options="options"
       >
         <slot v-if="$slots.default" />
