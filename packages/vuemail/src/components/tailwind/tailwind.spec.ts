@@ -35,6 +35,33 @@ describe('<Tailwind> component', () => {
     ).toBe('<div style="background-color:rgb(255,255,255)"></div>');
   });
 
+  it('never writes adjacent closing braces in the <style> so Outlook.com keeps every rule', async () => {
+    const html = await renderMarkup(
+      tailwind(() =>
+        h(Html, null, () => [
+          h(Head),
+          h(Body, null, () => [
+            h(
+              'a',
+              {
+                class: 'hover:underline sm:hover:bg-red-200',
+                href: 'https://example.com',
+              },
+              'link',
+            ),
+            h('div', { class: 'bg-red-500 sm:bg-green-500' }, 'box'),
+            h('div', { class: 'dark:bg-black' }, 'box'),
+          ]),
+        ]),
+      ),
+    );
+    const style = html.match(/<style>(.*?)<\/style>/)?.[1];
+
+    expect(style).toContain('@media (min-width:40rem)');
+    expect(style).toContain('@media (prefers-color-scheme:dark)');
+    expect(style).not.toContain('}}');
+  });
+
   it("doesn't generate styles from text", async () => {
     expect(
       await renderMarkup(tailwind(() => 'container bg-red-500 bg-blue-300')),
@@ -179,7 +206,7 @@ describe('<Tailwind> component', () => {
         ]),
       ),
     ).toBe(
-      '<head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><style>@media (max-width:40rem){.max-sm_bg-red-500{background-color:rgb(251,44,54)!important}}@media (max-width:40rem){.max-sm_px-5{padding-right:1.25rem!important;padding-left:1.25rem!important}}</style></head><table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="max-sm_bg-red-500"><tbody><tr><td class="max-sm_px-5" style="padding-right:2.25rem;padding-left:2.25rem">x</td></tr></tbody></table>',
+      '<head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><style>@media (max-width:40rem){.max-sm_bg-red-500{background-color:rgb(251,44,54)!important} }@media (max-width:40rem){.max-sm_px-5{padding-right:1.25rem!important;padding-left:1.25rem!important} }</style></head><table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="max-sm_bg-red-500"><tbody><tr><td class="max-sm_px-5" style="padding-right:2.25rem;padding-left:2.25rem">x</td></tr></tbody></table>',
     );
   });
 
@@ -271,7 +298,7 @@ describe('<Tailwind> component', () => {
         ),
       ),
     ).toBe(
-      '<head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><style>@media (min-width:48rem){.md_p-4{padding:1rem!important}}</style></head><button type="button" class="bg-blue-600 md_p-4">Click me</button>',
+      '<head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><style>@media (min-width:48rem){.md_p-4{padding:1rem!important} }</style></head><button type="button" class="bg-blue-600 md_p-4">Click me</button>',
     );
   });
 
@@ -298,7 +325,7 @@ describe('<Tailwind> component', () => {
       '<div class="custom-class sm_bg-red-50 sm_text-sm md_text-lg" style="background-color:rgb(255,255,255)"></div>',
     );
     expect(html).toContain(
-      '<style>@media (min-width:40rem){.sm_bg-red-50{background-color:rgb(254,242,242)!important}}@media (min-width:40rem){.sm_text-sm{font-size:0.875rem!important;line-height:1.4285714285714286!important}}@media (min-width:48rem){.md_text-lg{font-size:1.125rem!important;line-height:1.5555555555555556!important}}</style>',
+      '<style>@media (min-width:40rem){.sm_bg-red-50{background-color:rgb(254,242,242)!important} }@media (min-width:40rem){.sm_text-sm{font-size:0.875rem!important;line-height:1.4285714285714286!important} }@media (min-width:48rem){.md_text-lg{font-size:1.125rem!important;line-height:1.5555555555555556!important} }</style>',
     );
   });
 
@@ -328,7 +355,7 @@ describe('<Tailwind> component', () => {
     );
 
     expect(html).toContain(
-      '<style>@media (prefers-color-scheme:dark){.text-body{color:orange!important}}</style>',
+      '<style>@media (prefers-color-scheme:dark){.text-body{color:orange!important} }</style>',
     );
     expect(html).toContain('<body class="text-body" dir="ltr" lang="en">');
     expect(html).toContain('<td dir="ltr" lang="en" style="color:green">');
@@ -356,7 +383,7 @@ describe('<Tailwind> component', () => {
     );
     // Once for each class the rule is keyed by, as in React Email
     const rule =
-      '@media (hover:hover){:is(:where(.group):hover .group-hover_underline){text-decoration-line:underline!important}}';
+      '@media (hover:hover){:is(:where(.group):hover .group-hover_underline){text-decoration-line:underline!important} }';
     const style = html.match(/<style>(.*?)<\/style>/)?.[1];
     expect(style).toBe(`${rule}${rule}`);
   });
@@ -475,7 +502,7 @@ describe('<Tailwind> component', () => {
     );
 
     expect(html).toContain(
-      '<style>@media (min-width:1280px){.xl_bg-green-500{background-color:rgb(0,201,80)!important}}@media (min-width:1536px){.twoxl_bg-blue-500{background-color:rgb(43,127,255)!important}}</style>',
+      '<style>@media (min-width:1280px){.xl_bg-green-500{background-color:rgb(0,201,80)!important} }@media (min-width:1536px){.twoxl_bg-blue-500{background-color:rgb(43,127,255)!important} }</style>',
     );
     expect(html).toContain(
       '<div class="xl_bg-green-500" style="background-color:rgb(255,226,226)">Test</div><div class="twoxl_bg-blue-500">Test</div>',
@@ -498,7 +525,7 @@ describe('<Tailwind> component', () => {
     );
 
     expect(html).toBe(
-      '<head><style>@media (min-width:64rem){.lg_max-h-calc50pxplus5rem{max-height:calc(50px + 5rem)!important}}</style></head><div class="lg_max-h-calc50pxplus5rem" style="max-height:calc(50px + 3rem);background-color:rgb(255,226,226)"><div style="height:200px">something tall</div></div>',
+      '<head><style>@media (min-width:64rem){.lg_max-h-calc50pxplus5rem{max-height:calc(50px + 5rem)!important} }</style></head><div class="lg_max-h-calc50pxplus5rem" style="max-height:calc(50px + 3rem);background-color:rgb(255,226,226)"><div style="height:200px">something tall</div></div>',
     );
   });
 
@@ -536,7 +563,7 @@ describe('<Tailwind> component', () => {
     );
 
     expect(html.slice(0, html.indexOf('</head>') + 7)).toBe(
-      '<html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><title>Hi</title><style>@media (min-width:40rem){.sm_text-lg{font-size:1.125rem!important;line-height:1.5555555555555556!important}}</style><style>* { font-family: \'Inter\', Arial; }</style></head>',
+      '<html dir="ltr" lang="en"><head><meta content="text/html; charset=UTF-8" http-equiv="Content-Type"><meta name="x-apple-disable-message-reformatting"><title>Hi</title><style>@media (min-width:40rem){.sm_text-lg{font-size:1.125rem!important;line-height:1.5555555555555556!important} }</style><style>* { font-family: \'Inter\', Arial; }</style></head>',
     );
   });
 
@@ -587,7 +614,7 @@ describe('<Tailwind> component', () => {
       );
 
       expect(html).toBe(
-        '<html lang="en"><head><style>@media (min-width:40rem){.sm_bg-red-300{background-color:rgb(255,162,162)!important}}@media (min-width:48rem){.md_bg-red-400{background-color:rgb(255,100,103)!important}}@media (min-width:64rem){.lg_bg-red-500{background-color:rgb(251,44,54)!important}}</style></head><body><div class="sm_bg-red-300 md_bg-red-400 lg_bg-red-500" style="background-color:rgb(255,201,201)"></div></body></html>',
+        '<html lang="en"><head><style>@media (min-width:40rem){.sm_bg-red-300{background-color:rgb(255,162,162)!important} }@media (min-width:48rem){.md_bg-red-400{background-color:rgb(255,100,103)!important} }@media (min-width:64rem){.lg_bg-red-500{background-color:rgb(251,44,54)!important} }</style></head><body><div class="sm_bg-red-300 md_bg-red-400 lg_bg-red-500" style="background-color:rgb(255,201,201)"></div></body></html>',
       );
     });
 
@@ -617,7 +644,7 @@ describe('<Tailwind> component', () => {
       );
 
       expect(html).toBe(
-        '<html lang="en"><head><style>@media (min-width:40rem){.text-body{color:darkgreen!important}}</style></head><body><div class="text-body" style="color:green"></div></body></html>',
+        '<html lang="en"><head><style>@media (min-width:40rem){.text-body{color:darkgreen!important} }</style></head><body><div class="text-body" style="color:green"></div></body></html>',
       );
     });
 
@@ -643,7 +670,7 @@ describe('<Tailwind> component', () => {
       expect(style).toContain('.hover_bg-red-600:hover');
       expect(style).toContain('.focus_bg-red-700:focus');
       expect(style).toContain(
-        '@media (min-width:64rem){.lg_bg-red-500{background-color:rgb(251,44,54)!important}}',
+        '@media (min-width:64rem){.lg_bg-red-500{background-color:rgb(251,44,54)!important} }',
       );
       expect(style).not.toMatch(/@media \(width/);
     });
@@ -709,7 +736,7 @@ describe('<Tailwind> component', () => {
       );
 
       expect(html).toBe(
-        '<html lang="en"><head><style>@media (min-width:40rem){.sm_bg-red-500{background-color:rgb(251,44,54)!important}}</style><style></style><link></head><body><div class="sm_bg-red-500" style="background-color:rgb(255,201,201)"></div></body></html>',
+        '<html lang="en"><head><style>@media (min-width:40rem){.sm_bg-red-500{background-color:rgb(251,44,54)!important} }</style><style></style><link></head><body><div class="sm_bg-red-500" style="background-color:rgb(255,201,201)"></div></body></html>',
       );
     });
   });
@@ -729,7 +756,7 @@ describe('<Tailwind> component', () => {
             <meta name="x-apple-disable-message-reformatting" />
             <title>Welcome, Ana</title>
             <style>
-              @media (min-width:40rem){.sm_px-10{padding-right:2.5rem!important;padding-left:2.5rem!important}}
+              @media (min-width:40rem){.sm_px-10{padding-right:2.5rem!important;padding-left:2.5rem!important} }
             </style>
           </head>
           <body dir="ltr" lang="en" style="background-color:rgb(255,255,255)">

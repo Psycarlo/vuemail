@@ -18,6 +18,7 @@ import {
 } from './css/get-custom-properties';
 import { makeInlineStylesFor } from './css/make-inline-styles-for';
 import { sanitizeNonInlinableRules } from './css/sanitize-non-inlinable-rules';
+import { separateAdjacentClosingBraces } from './css/separate-adjacent-closing-braces';
 import type { TailwindSetup } from './tailwindcss/setup-tailwind';
 
 export interface TailwindRenderContext extends TailwindContext {
@@ -189,7 +190,9 @@ export function createTailwindContext(
     sanitizeNonInlinableRules(nonInlineStyles);
     downlevelForEmailClients(nonInlineStyles);
 
-    return generate(nonInlineStyles);
+    return generate(nonInlineStyles, {
+      decorator: separateAdjacentClosingBraces,
+    });
   }
 
   /**
