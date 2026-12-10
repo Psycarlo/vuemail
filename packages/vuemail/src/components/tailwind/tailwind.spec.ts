@@ -117,6 +117,38 @@ describe('<Tailwind> component', () => {
     expect(defaultElement).not.toContain('rgb(255,0,0');
   });
 
+  it('resolves theme values passed through utility variables', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h(Head),
+        h(
+          'div',
+          { class: 'bg-linear-to-r from-red-500 via-green-500 to-blue-500' },
+          'gradient',
+        ),
+        h(
+          'div',
+          { class: 'shadow-md shadow-red-500 ring-2 ring-blue-500' },
+          'colored',
+        ),
+        h('div', { class: 'blur-sm translate-x-2' }, 'transformed'),
+      ]),
+    );
+    const [gradient, colored, transformed] = Array.from(
+      html.matchAll(/<div[^>]* style="([^"]*)"/g),
+      (match) => match[1] ?? '',
+    );
+
+    expect(html).not.toContain('var(');
+    expect(gradient).toContain(
+      'linear-gradient(to right,rgb(251,44,54) 0%,rgb(0,201,80) 50%,rgb(43,127,255) 100%)',
+    );
+    expect(colored).toContain('rgb(251,44,54');
+    expect(colored).toContain('rgb(43,127,255)');
+    expect(transformed).toContain('filter:blur(8px)');
+    expect(transformed).toContain('translate:0.5rem 0');
+  });
+
   it('does not use hover shadow colors for the inline default', async () => {
     const html = await renderMarkup(
       tailwind(() => [
