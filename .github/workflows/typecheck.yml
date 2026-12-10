@@ -29,3 +29,5 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Run Typecheck
         run: pnpm typecheck
+      - name: Typecheck release scripts
+        run: pnpm typecheck:scripts
