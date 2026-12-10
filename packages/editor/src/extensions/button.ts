@@ -2,6 +2,7 @@ import { mergeAttributes } from '@tiptap/core';
 import { Column, Row, Button as VuemailButton } from '@vuemaildev/vuemail';
 import { h } from 'vue';
 import { EmailNode } from '../core/serializer/email-node';
+import { protectButtonColors } from '../utils/dark-mode';
 import { inlineCssToJs } from '../utils/styles';
 
 export interface EditorButtonOptions {
@@ -114,10 +115,10 @@ export const Button = EmailNode.create<EditorButtonOptions>({
           {
             class: node.attrs?.class || undefined,
             href: node.attrs?.href,
-            style: {
+            style: protectButtonColors({
               ...style,
               ...inlineStyles,
-            },
+            }),
           },
           () => children,
         ),
