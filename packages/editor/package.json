@@ -1,6 +1,6 @@
 {
   "name": "@vuemaildev/editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A rich text editor for editing and building email templates with Vue",
   "type": "module",
   "sideEffects": [

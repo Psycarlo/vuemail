@@ -1,6 +1,6 @@
 {
   "name": "@vuemaildev/render",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Transform Vue components into HTML email templates",
   "type": "module",
   "sideEffects": false,

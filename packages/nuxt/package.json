@@ -1,6 +1,6 @@
 {
   "name": "@vuemaildev/nuxt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Render Vuemail emails in your Nuxt server routes",
   "type": "module",
   "main": "./dist/module.mjs",

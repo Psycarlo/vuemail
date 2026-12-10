@@ -6,6 +6,23 @@ description: "New features, bug fixes, and improvements made to each package."
 icon: "list-check"
 ---
 
+## 0.2.0
+
+**Vuemail 0.2.0**
+
+Brings in the fixes React Email shipped since Vuemail 0.1.0. `@vuemaildev/vuemail`, `@vuemaildev/ui`, `@vuemaildev/render` and `@vuemaildev/editor` are now at `0.2.0`, and `@vuemaildev/nuxt` and `create-vuemail` at `0.1.1`.
+
+- **Breaking changes**
+  - `@vuemaildev/render` and `@vuemaildev/editor` require Node.js 20.19 or later, like the other packages
+  - `Tailwind` keeps variants like `aria-hidden:`, `[&_a]:`, `@sm:` and `starting:` in the `<style>` instead of inlining them on the element, so they now need a `<Head>` inside `<Tailwind>`
+  - The `Preview` padding no longer contains the direction marks U+200E and U+200F. Update any code that matches the old padding in rendered HTML
+- **Tailwind**: Gmail no longer drops the `<style>` of nested variants like `sm:dark:`, and Outlook.com no longer ignores every responsive or `dark:` class after the first. Shadows, rings, gradients, `blur-*`, `drop-shadow-*` and `translate-*` resolve their theme values instead of inlining `var()`, and colors with an alpha are inlined as `rgb()`. `pixelBasedPreset` also converts `rounded-*` and `max-w-*` to pixels
+- **Components**: `Markdown` escapes HTML in code, styles header cells with `th` and renders blocks in tight lists. `Button` padding, `Heading` margin units, the `Hr` `borderColor` and `Text` margins with CSS functions are fixed, and `CodeInline` renders a single `<code>` element
+- **Render**: plain text puts each table cell on its own line, leaves out comments and `<title>`, and dedupes link URLs. Prettier is only loaded when `pretty` is used
+- **Editor**: Mod-a selects the email body, pasting keeps one container, code blocks load their Prism grammars only when used, buttons stay readable in Apple Mail dark mode, and the menus support right-to-left pages. [`composeVueEmail`](/editor/api-reference/compose-vue-email) takes a `pretty` option, and `BubbleMenu` takes `append-to` and `options`
+- **CLI**: `email build` and `email export` refuse an `--outDir` that would delete your project
+- **create-vuemail**: the package only ships the CLI and the starter template, with fewer dependencies
+
 ## 0.1.0
 
 **Vuemail 0.1.0**
