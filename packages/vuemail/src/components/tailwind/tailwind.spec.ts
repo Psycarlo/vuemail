@@ -617,8 +617,35 @@ describe('<Tailwind> component', () => {
         ),
       ),
     ).toBe(
-      '<div style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 1px 3px 0 rgb(85,85,85,100%),0 1px 2px -1px rgb(85,85,85,100%)">shadow around here</div>',
+      '<div style="box-shadow:0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 0 rgb(0,0,0,0),0 1px 3px 0 rgb(85,85,85),0 1px 2px -1px rgb(85,85,85)">shadow around here</div>',
     );
+  });
+
+  it('inlines colors with an alpha or an opacity as a plain rgb()', async () => {
+    const html = await renderMarkup(
+      tailwind(() => [
+        h('div', { class: 'shadow-lg shadow-[#ff000080]' }, 'alpha color'),
+        h(
+          'div',
+          { class: 'shadow-lg/50 shadow-red-500/40' },
+          'opacity modifier',
+        ),
+        h('div', { class: 'bg-[#ff000080]/50' }, 'background'),
+        h('div', { class: 'shadow-lg/20' }, 'default color'),
+      ]),
+    );
+    const [alphaColor, opacityModifier, background, defaultColor] = [
+      ...html.matchAll(/<div[^>]* style="([^"]*)"/g),
+    ].map((match) => match[1]);
+
+    expect(html).not.toContain('color-mix');
+    expect(html).not.toContain('oklab');
+    expect(alphaColor).toContain('rgb(255,0,0,0.5019607843137255)');
+    expect(opacityModifier).toContain('rgb(251,44,54,0.2)');
+    expect(background).toBe(
+      'background-color:rgb(255,0,0,0.25098039215686274)',
+    );
+    expect(defaultColor).toContain('rgb(0,0,0,0.2)');
   });
 
   it('only uses the variables of the classes an element has', async () => {
@@ -629,8 +656,8 @@ describe('<Tailwind> component', () => {
       ]),
     );
 
-    expect(html).toContain('rgb(85,85,85,100%)');
-    expect(html.split('rgb(85,85,85,100%)')).toHaveLength(3);
+    expect(html).toContain('rgb(85,85,85)');
+    expect(html.split('rgb(85,85,85)')).toHaveLength(3);
   });
 
   it('works with blocklist', async () => {
